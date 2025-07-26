@@ -1,0 +1,26 @@
+{
+  "name": "labmonitor",
+  "version": "1.0.0",
+  "description": "LabMonitor - College Lab PC Monitoring System",
+  "main": "backend/index.js",
+  "scripts": {
+    "start": "cd backend && npm start",
+    "dev": "cd backend && npm run dev",
+    "install-deps": "cd backend && npm install",
+    "build": "cd backend && npm install",
+    "postinstall": "npm run install-deps"
+  },
+  "keywords": [
+    "lab-monitoring",
+    "pc-management",
+    "college-labs",
+    "nodejs",
+    "react"
+  ],
+  "author": "LabMonitor Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  }
+}
