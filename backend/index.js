@@ -13,6 +13,16 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/labmonito
   useUnifiedTopology: true,
 });
 
+// Root endpoint for health checks
+app.get("/", (req, res) => {
+  res.json({ 
+    status: "ok", 
+    message: "LabMonitor backend is running.",
+    version: "1.0.0",
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'LabMonitor backend is running.' });
 });
