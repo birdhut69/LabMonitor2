@@ -3,21 +3,33 @@ const router = express.Router();
 const Device = require('../models/Device');
 const Log = require('../models/Log');
 const Command = require('../models/Command');
+const os = require('os');
+
+// Health check endpoint
+router.get('/health', (req, res) => {
+  res.json({ status: 'ok', time: new Date().toISOString() });
+});
 
 // POST /api/devices - Create a new device or return existing
 router.post('/', async (req, res) => {
-  const { name, ip, lab, status } = req.body;
-  if (!name || !ip || !lab) {
-    return res.status(400).json({ error: 'name, ip, and lab are required' });
+  try {
+    const { name, ip, lab, status } = req.body;
+    console.log('Device registration attempt:', req.body);
+    if (!name || !ip || !lab) {
+      return res.status(400).json({ error: 'name, ip, and lab are required' });
+    }
+    let device = await Device.findOne({ name, ip });
+    if (device) {
+      return res.status(200).json(device);
+    }
+    device = new Device({ name, ip, lab, status });
+    await device.save();
+    await Log.create({ deviceId: device._id, type: 'status', message: `Device registered with status ${status || 'Off'}` });
+    res.status(201).json(device);
+  } catch (error) {
+    console.error('Device registration error:', error);
+    res.status(500).json({ error: 'Failed to register device' });
   }
-  let device = await Device.findOne({ name, ip });
-  if (device) {
-    return res.status(200).json(device);
-  }
-  device = new Device({ name, ip, lab, status });
-  await device.save();
-  await Log.create({ deviceId: device._id, type: 'status', message: `Device registered with status ${status || 'Off'}` });
-  res.status(201).json(device);
 });
 
 // GET /api/devices - List all devices with isOnline field
@@ -38,6 +50,8 @@ router.get('/:id/logs', async (req, res) => {
   res.json(logs);
 });
 
+
+
 // POST /api/devices/:id/status - Update device status (on/off) and metrics
 router.post('/:id/status', async (req, res) => {
   const { status, cpu, memory, processes } = req.body;
@@ -56,6 +70,48 @@ router.post('/:id/status', async (req, res) => {
   res.json(device);
 });
 
+// PUT /api/devices/:id - Update device status (for agent compatibility)
+router.put('/:id', async (req, res) => {
+  const { status, cpu, memory, processes, lastSeen, blocklist, procList } = req.body;
+  const update = {};
+  
+  if (status !== undefined) update.status = status;
+  if (cpu !== undefined) update.cpu = cpu;
+  if (memory !== undefined) update.memory = memory;
+  if (processes !== undefined) update.processes = processes;
+  if (lastSeen !== undefined) update.lastSeen = new Date(lastSeen);
+  if (blocklist !== undefined) update.blocklist = blocklist;
+  if (procList !== undefined) update.procList = procList;
+  
+  // Always update lastSeen if not provided
+  if (!lastSeen) update.lastSeen = new Date();
+  
+  const device = await Device.findByIdAndUpdate(
+    req.params.id,
+    update,
+    { new: true }
+  );
+  
+  if (!device) return res.status(404).json({ error: 'Device not found' });
+  
+  // Create appropriate log message
+  let logMessage = `Status update: CPU ${cpu || 'N/A'}%, Memory ${memory || 'N/A'}%, Processes ${processes ? processes.length : 0}`;
+  if (blocklist !== undefined) {
+    logMessage += `, Blocklist updated: ${blocklist.length} domains`;
+  }
+  if (procList !== undefined) {
+    logMessage += `, Process list updated: ${procList.length} processes`;
+  }
+  
+  await Log.create({ 
+    deviceId: device._id, 
+    type: 'status', 
+    message: logMessage
+  });
+  
+  res.json(device);
+});
+
 // POST /api/devices/:id/command - Queue a command for the agent
 router.post('/:id/command', async (req, res) => {
   const { command, params } = req.body;
@@ -68,7 +124,7 @@ router.post('/:id/command', async (req, res) => {
 // GET /api/devices/:id/commands - Agent fetches pending commands
 router.get('/:id/commands', async (req, res) => {
   const cmds = await Command.find({ deviceId: req.params.id, status: 'pending' });
-  res.json(cmds);
+  res.json({ commands: cmds });
 });
 
 // POST /api/devices/:id/commands/:cmdId/complete - Agent marks command as completed
@@ -85,55 +141,142 @@ router.post('/:id/commands/:cmdId/complete', async (req, res) => {
 
 // POST /api/devices/broadcast - Broadcast a command to all devices
 router.post('/broadcast', async (req, res) => {
-  const { command, params } = req.body;
-  if (!command) return res.status(400).json({ error: 'Command required' });
-  const devices = await Device.find();
-  const results = [];
-  for (const device of devices) {
-    const cmd = await Command.create({ deviceId: device._id, command, params });
-    await Log.create({ deviceId: device._id, type: 'command', message: `Broadcast: ${command}${params ? ' ' + JSON.stringify(params) : ''}` });
-    results.push({ device: device._id, command: cmd });
+  try {
+    const { command, params, message } = req.body;
+    if (!command) return res.status(400).json({ error: 'Command required' });
+    
+    // Handle both params and message formats for backward compatibility
+    const commandParams = params || (message ? { message } : {});
+    
+    const devices = await Device.find();
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ deviceId: device._id, command, params: commandParams });
+      await Log.create({ deviceId: device._id, type: 'command', message: `Broadcast: ${command}${commandParams ? ' ' + JSON.stringify(commandParams) : ''}` });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results });
+  } catch (error) {
+    console.error('Broadcast command error:', error);
+    res.status(500).json({ error: 'Failed to broadcast command' });
   }
-  res.json({ success: true, results });
 });
 
 // POST /api/devices/broadcast/block_websites - Broadcast block_websites command to all devices
 router.post('/broadcast/block_websites', async (req, res) => {
-  const { blocklist } = req.body;
-  if (!Array.isArray(blocklist)) return res.status(400).json({ error: 'blocklist must be an array' });
-  const devices = await Device.find();
-  const results = [];
-  for (const device of devices) {
-    const cmd = await Command.create({ deviceId: device._id, command: 'block_websites', params: { blocklist } });
-    await Log.create({ deviceId: device._id, type: 'command', message: `Broadcast: block_websites ${JSON.stringify(blocklist)}` });
-    results.push({ device: device._id, command: cmd });
+  try {
+    const { blocklist } = req.body;
+    if (!Array.isArray(blocklist)) return res.status(400).json({ error: 'blocklist must be an array' });
+    const devices = await Device.find();
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ deviceId: device._id, command: 'block_websites', params: { blocklist } });
+      await Log.create({ deviceId: device._id, type: 'command', message: `Broadcast: block_websites ${JSON.stringify(blocklist)}` });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results });
+  } catch (error) {
+    console.error('Broadcast block_websites error:', error);
+    res.status(500).json({ error: 'Failed to broadcast block_websites' });
   }
-  res.json({ success: true, results });
 });
 
 // POST /api/devices/broadcast/block_processes - Broadcast block_processes command to all devices
 router.post('/broadcast/block_processes', async (req, res) => {
-  const { procList } = req.body;
-  if (!Array.isArray(procList)) return res.status(400).json({ error: 'procList must be an array' });
-  const devices = await Device.find();
-  const results = [];
-  for (const device of devices) {
-    const cmd = await Command.create({ deviceId: device._id, command: 'block_processes', params: { proc_list: procList } });
-    await Log.create({ deviceId: device._id, type: 'command', message: `Broadcast: block_processes ${JSON.stringify(procList)}` });
-    results.push({ device: device._id, command: cmd });
+  try {
+    const { procList } = req.body;
+    if (!Array.isArray(procList)) return res.status(400).json({ error: 'procList must be an array' });
+    const devices = await Device.find();
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ deviceId: device._id, command: 'block_processes', params: { proc_list: procList } });
+      await Log.create({ deviceId: device._id, type: 'command', message: `Broadcast: block_processes ${JSON.stringify(procList)}` });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results });
+  } catch (error) {
+    console.error('Broadcast block_processes error:', error);
+    res.status(500).json({ error: 'Failed to broadcast block_processes' });
   }
-  res.json({ success: true, results });
+});
+
+// POST /api/devices/:id/kill_process - Kill a process on the device
+router.post('/:id/kill_process', async (req, res) => {
+  try {
+    const { process_name } = req.body;
+    if (!process_name) return res.status(400).json({ error: 'process_name required' });
+    
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'kill_process', params: { process_name } });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: `Kill process: ${process_name}` });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Kill process command error:', error);
+    res.status(500).json({ error: 'Failed to send kill process command' });
+  }
+});
+
+// POST /api/devices/:id/block_process - Block a process on the device
+router.post('/:id/block_process', async (req, res) => {
+  try {
+    const { process_name } = req.body;
+    if (!process_name) return res.status(400).json({ error: 'process_name required' });
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'block_process', params: { process_name } });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: `Block process: ${process_name}` });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Block process command error:', error);
+    res.status(500).json({ error: 'Failed to send block process command' });
+  }
+});
+
+// POST /api/devices/:id/lock - Lock the device screen
+router.post('/:id/lock', async (req, res) => {
+  try {
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'lock', params: {} });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: 'Lock screen command sent' });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Lock command error:', error);
+    res.status(500).json({ error: 'Failed to send lock command' });
+  }
+});
+
+// POST /api/devices/:id/shutdown - Shutdown the device
+router.post('/:id/shutdown', async (req, res) => {
+  try {
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'shutdown', params: {} });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: 'Shutdown command sent' });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Shutdown command error:', error);
+    res.status(500).json({ error: 'Failed to send shutdown command' });
+  }
+});
+
+// POST /api/devices/:id/show_message - Show a message on the device
+router.post('/:id/show_message', async (req, res) => {
+  try {
+    const { message } = req.body;
+    if (!message) return res.status(400).json({ error: 'message required' });
+    
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'show_message', params: { message } });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: `Show message: ${message}` });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Show message command error:', error);
+    res.status(500).json({ error: 'Failed to send show message command' });
+  }
 });
 
 // Screen Sharing endpoints
 router.post('/screen-sharing/start', async (req, res) => {
-  const { sourceDeviceId, targetDeviceIds, shareType } = req.body;
-  
-  if (!sourceDeviceId || !targetDeviceIds || !Array.isArray(targetDeviceIds)) {
-    return res.status(400).json({ error: 'Invalid parameters' });
-  }
-
   try {
+    const { sourceDeviceId, targetDeviceIds, shareType } = req.body;
+    
+    if (!sourceDeviceId || !targetDeviceIds || !Array.isArray(targetDeviceIds)) {
+      return res.status(400).json({ error: 'Invalid parameters' });
+    }
+
     // Send screen sharing start command to source device
     await fetch(`http://localhost:4000/api/devices/${sourceDeviceId}/command`, {
       method: 'POST',
@@ -204,36 +347,84 @@ router.post('/screen-sharing/stop', async (req, res) => {
 
 // Exam Mode endpoints
 router.post('/exam-mode/start', async (req, res) => {
-  const { examName, deviceIds, settings } = req.body;
-  
-  if (!examName || !deviceIds || !Array.isArray(deviceIds) || !settings) {
-    return res.status(400).json({ error: 'Invalid parameters' });
-  }
-
   try {
-    // Send exam mode start command to all target devices
+    const { examName, deviceIds, settings } = req.body;
+    
+    if (!examName || !deviceIds || !Array.isArray(deviceIds) || !settings) {
+      return res.status(400).json({ error: 'Invalid parameters' });
+    }
+
+    // Create exam session record
+    const examSession = {
+      examName,
+      deviceIds,
+      settings,
+      startTime: new Date(),
+      status: 'active',
+      totalDevices: deviceIds.length
+    };
+
+    // Send exam mode start commands to all target devices
+    const results = [];
     for (const deviceId of deviceIds) {
       try {
-        await fetch(`http://localhost:4000/api/devices/${deviceId}/command`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            command: 'start_exam_mode',
-            params: { examName, settings }
-          })
+        const device = await Device.findById(deviceId);
+        if (!device) continue;
+
+        // Create exam mode command with all settings
+        const examCommand = {
+          command: 'start_exam_mode',
+          params: {
+            examName,
+            settings: {
+              blockInternet: settings.blockInternet || false,
+              blockUSB: settings.blockUSB || false,
+              blockPrinting: settings.blockPrinting || false,
+              lockScreens: settings.lockScreens || false,
+              blockApplications: settings.blockApplications || [],
+              allowApplications: settings.allowApplications || [],
+              examDuration: settings.examDuration || 0, // in minutes
+              preventLogout: settings.preventLogout || false,
+              disableTaskManager: settings.disableTaskManager || false,
+              disableAltTab: settings.disableAltTab || false,
+              monitorScreens: settings.monitorScreens || false
+            }
+          }
+        };
+
+        const cmd = await Command.create({ 
+          deviceId, 
+          command: examCommand.command, 
+          params: examCommand.params 
         });
+
+        await Log.create({ 
+          deviceId, 
+          type: 'exam_mode', 
+          message: `Exam mode started: ${examName} with settings: ${JSON.stringify(settings)}` 
+        });
+
+        results.push({ deviceId, success: true, command: cmd });
       } catch (error) {
         console.error(`Error starting exam mode on device ${deviceId}:`, error);
+        results.push({ deviceId, success: false, error: error.message });
       }
     }
 
+    // Store exam session in database (you might want to create an ExamSession model)
+    // For now, we'll log it
     await Log.create({
-      type: 'exam_mode',
-      message: `Exam mode started: ${examName} on ${deviceIds.length} devices`,
+      type: 'exam_session',
+      message: `Exam session started: ${examName} on ${deviceIds.length} devices`,
       timestamp: new Date()
     });
 
-    res.json({ success: true, message: 'Exam mode started' });
+    res.json({ 
+      success: true, 
+      examSession,
+      results,
+      message: `Exam mode started on ${results.filter(r => r.success).length} devices` 
+    });
   } catch (error) {
     console.error('Exam mode start error:', error);
     res.status(500).json({ error: 'Failed to start exam mode' });
@@ -242,34 +433,179 @@ router.post('/exam-mode/start', async (req, res) => {
 
 router.post('/exam-mode/stop', async (req, res) => {
   try {
-    // Get all devices and send exam mode stop command
-    const devices = await Device.find({});
+    const { examName, deviceIds } = req.body;
     
-    for (const device of devices) {
+    const targetDevices = deviceIds || await Device.find().select('_id');
+    const results = [];
+
+    for (const device of targetDevices) {
       try {
-        await fetch(`http://localhost:4000/api/devices/${device._id}/command`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            command: 'stop_exam_mode',
-            params: {}
-          })
+        const deviceId = device._id || device;
+        
+        // Send exam mode stop command
+        const cmd = await Command.create({ 
+          deviceId, 
+          command: 'stop_exam_mode', 
+          params: { examName } 
         });
+
+        await Log.create({ 
+          deviceId, 
+          type: 'exam_mode', 
+          message: `Exam mode stopped: ${examName}` 
+        });
+
+        results.push({ deviceId, success: true, command: cmd });
       } catch (error) {
-        console.error(`Error stopping exam mode on ${device.name}:`, error);
+        console.error(`Error stopping exam mode on device ${device._id}:`, error);
+        results.push({ deviceId: device._id, success: false, error: error.message });
       }
     }
 
     await Log.create({
-      type: 'exam_mode',
-      message: 'Exam mode stopped for all devices',
+      type: 'exam_session',
+      message: `Exam session ended: ${examName}`,
       timestamp: new Date()
     });
 
-    res.json({ success: true, message: 'Exam mode stopped' });
+    res.json({ 
+      success: true, 
+      results,
+      message: `Exam mode stopped on ${results.filter(r => r.success).length} devices` 
+    });
   } catch (error) {
     console.error('Exam mode stop error:', error);
     res.status(500).json({ error: 'Failed to stop exam mode' });
+  }
+});
+
+// Get exam mode status for all devices
+router.get('/exam-mode/status', async (req, res) => {
+  try {
+    const devices = await Device.find();
+    const examStatus = devices.map(device => ({
+      deviceId: device._id,
+      deviceName: device.name,
+      isOnline: (Date.now() - new Date(device.lastSeen).getTime()) < 30000,
+      examMode: device.examMode || false,
+      examName: device.examName || null,
+      examStartTime: device.examStartTime || null
+    }));
+
+    res.json({ 
+      success: true, 
+      examStatus,
+      totalDevices: devices.length,
+      onlineDevices: examStatus.filter(d => d.isOnline).length,
+      devicesInExamMode: examStatus.filter(d => d.examMode).length
+    });
+  } catch (error) {
+    console.error('Exam mode status error:', error);
+    res.status(500).json({ error: 'Failed to get exam mode status' });
+  }
+});
+
+// Emergency override - immediately stop exam mode on specific device
+router.post('/exam-mode/emergency-override/:deviceId', async (req, res) => {
+  try {
+    const { deviceId } = req.params;
+    const { reason } = req.body;
+
+    const device = await Device.findById(deviceId);
+    if (!device) {
+      return res.status(404).json({ error: 'Device not found' });
+    }
+
+    // Send emergency override command
+    const cmd = await Command.create({ 
+      deviceId, 
+      command: 'emergency_override', 
+      params: { reason: reason || 'Emergency override' } 
+    });
+
+    await Log.create({ 
+      deviceId, 
+      type: 'emergency_override', 
+      message: `Emergency override: ${reason || 'No reason provided'}` 
+    });
+
+    res.json({ 
+      success: true, 
+      command: cmd,
+      message: `Emergency override executed on ${device.name}` 
+    });
+  } catch (error) {
+    console.error('Emergency override error:', error);
+    res.status(500).json({ error: 'Failed to execute emergency override' });
+  }
+});
+
+// Extend exam time for specific devices
+router.post('/exam-mode/extend-time', async (req, res) => {
+  try {
+    const { deviceIds, additionalMinutes } = req.body;
+    
+    if (!deviceIds || !Array.isArray(deviceIds) || !additionalMinutes) {
+      return res.status(400).json({ error: 'Invalid parameters' });
+    }
+
+    const results = [];
+    for (const deviceId of deviceIds) {
+      try {
+        const cmd = await Command.create({ 
+          deviceId, 
+          command: 'extend_exam_time', 
+          params: { additionalMinutes } 
+        });
+
+        await Log.create({ 
+          deviceId, 
+          type: 'exam_mode', 
+          message: `Exam time extended by ${additionalMinutes} minutes` 
+        });
+
+        results.push({ deviceId, success: true, command: cmd });
+      } catch (error) {
+        console.error(`Error extending exam time on device ${deviceId}:`, error);
+        results.push({ deviceId, success: false, error: error.message });
+      }
+    }
+
+    res.json({ 
+      success: true, 
+      results,
+      message: `Exam time extended on ${results.filter(r => r.success).length} devices` 
+    });
+  } catch (error) {
+    console.error('Extend exam time error:', error);
+    res.status(500).json({ error: 'Failed to extend exam time' });
+  }
+});
+
+// Get exam mode statistics
+router.get('/exam-mode/stats', async (req, res) => {
+  try {
+    const devices = await Device.find();
+    const now = Date.now();
+    const ONLINE_THRESHOLD = 30 * 1000;
+
+    const stats = {
+      totalDevices: devices.length,
+      onlineDevices: devices.filter(d => (now - new Date(d.lastSeen).getTime()) < ONLINE_THRESHOLD).length,
+      devicesInExamMode: devices.filter(d => d.examMode).length,
+      examSessions: devices.filter(d => d.examName).map(d => ({
+        deviceName: d.name,
+        examName: d.examName,
+        startTime: d.examStartTime,
+        duration: d.examStartTime ? Math.floor((now - new Date(d.examStartTime).getTime()) / 60000) : 0
+      })),
+      recentExamLogs: await Log.find({ type: 'exam_mode' }).sort({ timestamp: -1 }).limit(10)
+    };
+
+    res.json({ success: true, stats });
+  } catch (error) {
+    console.error('Exam mode stats error:', error);
+    res.status(500).json({ error: 'Failed to get exam mode statistics' });
   }
 });
 
@@ -328,6 +664,37 @@ router.get('/logs', async (req, res) => {
   if (search) query.message = { $regex: search, $options: 'i' };
   const logs = await Log.find(query).populate('deviceId').sort({ timestamp: -1 }).limit(200);
   res.json(logs);
+});
+
+// GET /api/logs/export - Export logs as CSV
+router.get('/logs/export', async (req, res) => {
+  const { deviceId, type, search } = req.query;
+  let query = {};
+  if (deviceId) query.deviceId = deviceId;
+  if (type) query.type = type;
+  if (search) query.message = { $regex: search, $options: 'i' };
+  
+  try {
+    const logs = await Log.find(query).populate('deviceId').sort({ timestamp: -1 });
+    
+    // Create CSV content
+    const csvHeader = 'Timestamp,Device,Type,Message\n';
+    const csvRows = logs.map(log => {
+      const deviceName = log.deviceId ? log.deviceId.name : 'Unknown';
+      const timestamp = new Date(log.timestamp).toISOString();
+      const message = log.message.replace(/"/g, '""'); // Escape quotes
+      return `"${timestamp}","${deviceName}","${log.type}","${message}"`;
+    }).join('\n');
+    
+    const csvContent = csvHeader + csvRows;
+    
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="labmonitor_logs.csv"');
+    res.send(csvContent);
+  } catch (error) {
+    console.error('Export error:', error);
+    res.status(500).json({ error: 'Failed to export logs' });
+  }
 });
 
 // Network Monitoring endpoint
@@ -421,6 +788,141 @@ router.get('/:id/network-stats', async (req, res) => {
     console.error('Network stats error:', error);
     res.status(500).json({ error: 'Failed to get network statistics' });
   }
+});
+
+// GET /api/devices/stats - Get system statistics
+router.get('/stats', async (req, res) => {
+  try {
+    const devices = await Device.find();
+    const logs = await Log.find().sort({ timestamp: -1 }).limit(100);
+    
+    const stats = {
+      totalDevices: devices.length,
+      onlineDevices: devices.filter(d => d.isOnline).length,
+      offlineDevices: devices.filter(d => !d.isOnline).length,
+      totalProcesses: devices.reduce((sum, d) => sum + (d.processes?.length || 0), 0),
+      blockedProcesses: devices.reduce((sum, d) => sum + (d.procList?.length || 0), 0),
+      recentLogs: logs.length,
+      averageCPU: devices.length > 0 ? devices.reduce((sum, d) => sum + (d.cpu || 0), 0) / devices.length : 0,
+      averageMemory: devices.length > 0 ? devices.reduce((sum, d) => sum + (d.memory || 0), 0) / devices.length : 0
+    };
+    
+    res.json(stats);
+  } catch (error) {
+    console.error('Stats error:', error);
+    res.status(500).json({ error: 'Failed to get system statistics' });
+  }
+});
+
+// POST /api/devices/bulk/kill-process - Kill process on all devices
+router.post('/bulk/kill-process', async (req, res) => {
+  try {
+    const { process_name } = req.body;
+    if (!process_name) return res.status(400).json({ error: 'process_name required' });
+    
+    const devices = await Device.find({ isOnline: true });
+    const commands = devices.map(device => 
+      Command.create({ 
+        deviceId: device._id, 
+        command: 'kill_process', 
+        params: { process_name } 
+      })
+    );
+    
+    await Promise.all(commands);
+    await Log.create({ 
+      type: 'bulk_command', 
+      message: `Bulk kill process: ${process_name} on ${devices.length} devices` 
+    });
+    
+    res.json({ success: true, devicesAffected: devices.length });
+  } catch (error) {
+    console.error('Bulk kill error:', error);
+    res.status(500).json({ error: 'Failed to kill process on devices' });
+  }
+});
+
+// POST /api/devices/bulk/block-process - Block process on all devices
+router.post('/bulk/block-process', async (req, res) => {
+  try {
+    const { process_name } = req.body;
+    if (!process_name) return res.status(400).json({ error: 'process_name required' });
+    
+    const devices = await Device.find({ isOnline: true });
+    const commands = devices.map(device => 
+      Command.create({ 
+        deviceId: device._id, 
+        command: 'block_process', 
+        params: { process_name } 
+      })
+    );
+    
+    await Promise.all(commands);
+    await Log.create({ 
+      type: 'bulk_command', 
+      message: `Bulk block process: ${process_name} on ${devices.length} devices` 
+    });
+    
+    res.json({ success: true, devicesAffected: devices.length });
+  } catch (error) {
+    console.error('Bulk block error:', error);
+    res.status(500).json({ error: 'Failed to block process on devices' });
+  }
+});
+
+// GET /api/devices/report - Generate comprehensive report
+router.get('/report', async (req, res) => {
+  try {
+    const devices = await Device.find();
+    const logs = await Log.find().sort({ timestamp: -1 }).limit(1000);
+    const commands = await Command.find().sort({ createdAt: -1 }).limit(100);
+    
+    const report = {
+      timestamp: new Date().toISOString(),
+      summary: {
+        totalDevices: devices.length,
+        onlineDevices: devices.filter(d => d.isOnline).length,
+        offlineDevices: devices.filter(d => !d.isOnline).length,
+        totalProcesses: devices.reduce((sum, d) => sum + (d.processes?.length || 0), 0),
+        blockedProcesses: devices.reduce((sum, d) => sum + (d.procList?.length || 0), 0),
+        totalLogs: logs.length,
+        totalCommands: commands.length
+      },
+      devices: devices.map(d => ({
+        id: d._id,
+        name: d.name,
+        ip: d.ip,
+        status: d.status,
+        isOnline: d.isOnline,
+        cpu: d.cpu,
+        memory: d.memory,
+        processes: d.processes?.length || 0,
+        blockedProcesses: d.procList?.length || 0,
+        lastSeen: d.lastSeen
+      })),
+      recentLogs: logs.slice(0, 100),
+      recentCommands: commands.slice(0, 50)
+    };
+    
+    res.json(report);
+  } catch (error) {
+    console.error('Report error:', error);
+    res.status(500).json({ error: 'Failed to generate report' });
+  }
+});
+
+router.get('/admin-ip', (req, res) => {
+  const interfaces = os.networkInterfaces();
+  let ip = 'localhost';
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name]) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        ip = iface.address;
+        break;
+      }
+    }
+  }
+  res.json({ adminIp: ip });
 });
 
 module.exports = router; 

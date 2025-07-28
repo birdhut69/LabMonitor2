@@ -14,11 +14,11 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/labmonito
 });
 
 // Root endpoint for health checks
-app.get("/", (req, res) => {
+app.get('/', (req, res) => {
   res.json({ 
-    status: "ok", 
-    message: "LabMonitor backend is running.",
-    version: "1.0.0",
+    status: 'ok', 
+    message: 'LabMonitor backend is running.',
+    version: '1.0.0',
     timestamp: new Date().toISOString()
   });
 });
@@ -27,11 +27,13 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'LabMonitor backend is running.' });
 });
 
-// Devices API
+// API Routes
 app.use('/api/devices', require('./routes/devices'));
+app.use('/api/exam', require('./routes/exam'));
+app.use('/api/logs', require('./routes/logs'));
 app.use('/api', require('./routes/users'));
 
-const PORT = process.env.PORT || 4000;
+const PORT = 4000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`LabMonitor backend running on port ${PORT}`);
 }); 

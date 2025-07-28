@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Select, MenuItem, Button, FormControl, InputLabel, Stack, TextField, Snackbar, Alert } from '@mui/material';
+import { Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Select, MenuItem, Button, FormControl, InputLabel, Stack, TextField, Snackbar, Alert, IconButton } from '@mui/material';
+import RefreshIcon from '@mui/icons-material/Refresh';
 
 function friendlyTimeAgo(dateString) {
   if (!dateString) return 'never';
@@ -43,6 +44,10 @@ function LogsPage() {
       setLogs(data);
     }
     fetchLogs();
+    
+    // Auto-refresh logs every 10 seconds
+    const interval = setInterval(fetchLogs, 10000);
+    return () => clearInterval(interval);
   }, [pcFilter, typeFilter, search]);
 
   const handleExport = () => {
@@ -58,7 +63,19 @@ function LogsPage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ fontWeight: 700, mb: 2 }}>Activity Logs</Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700 }}>Activity Logs</Typography>
+        <IconButton 
+          onClick={() => {
+            setPcFilter('');
+            setTypeFilter('');
+            setSearch('');
+          }}
+          sx={{ bgcolor: 'primary.main', color: 'white', '&:hover': { bgcolor: 'primary.dark' } }}
+        >
+          <RefreshIcon />
+        </IconButton>
+      </Box>
       <Paper sx={{ p: 2, mb: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <FormControl sx={{ minWidth: 180 }} size="small">
@@ -76,7 +93,9 @@ function LogsPage() {
               <MenuItem value="">All</MenuItem>
               <MenuItem value="status">Status</MenuItem>
               <MenuItem value="command">Command</MenuItem>
-              <MenuItem value="alert">Alert</MenuItem>
+              <MenuItem value="error">Error</MenuItem>
+              <MenuItem value="exam_mode">Exam Mode</MenuItem>
+              <MenuItem value="bulk_command">Bulk Command</MenuItem>
             </Select>
           </FormControl>
           <TextField label="Search Details" size="small" value={search} onChange={e => setSearch(e.target.value)} />
@@ -95,10 +114,17 @@ function LogsPage() {
           </TableHead>
           <TableBody>
             {logs.map(log => (
-              <TableRow key={log._id} sx={log.type === 'alert' ? { bgcolor: '#fff3e0' } : {}}>
+              <TableRow key={log._id} sx={log.type === 'error' ? { bgcolor: '#ffebee' } : log.type === 'exam_mode' ? { bgcolor: '#e8f5e8' } : {}}>
                 <TableCell>{friendlyTimeAgo(log.timestamp)}</TableCell>
-                <TableCell>{log.deviceId?.name || log.pc || ''} {log.deviceId?.ip ? `(${log.deviceId.ip})` : ''}</TableCell>
-                <TableCell sx={log.type === 'alert' ? { color: 'orange', fontWeight: 700 } : {}}>{log.type.charAt(0).toUpperCase() + log.type.slice(1)}</TableCell>
+                <TableCell>
+                  {(() => {
+                    const device = devices.find(d => d._id === log.deviceId);
+                    return device ? `${device.name} (${device.ip})` : `Device ${log.deviceId}`;
+                  })()}
+                </TableCell>
+                <TableCell sx={log.type === 'error' ? { color: 'red', fontWeight: 700 } : log.type === 'exam_mode' ? { color: 'green', fontWeight: 700 } : {}}>
+                  {log.type.charAt(0).toUpperCase() + log.type.slice(1)}
+                </TableCell>
                 <TableCell>{log.message}</TableCell>
               </TableRow>
             ))}

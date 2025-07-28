@@ -63,7 +63,7 @@ function SettingsPage() {
                 <ListItem key={site} secondaryAction={
                   <IconButton edge="end" onClick={() => removeBlock(site)}><DeleteIcon /></IconButton>
                 }>
-                  <ListItemText primary={site} />
+                  <ListItemText primary={typeof site === 'object' ? site.name : site} />
                 </ListItem>
               ))}
             </List>
@@ -82,7 +82,7 @@ function SettingsPage() {
                 <ListItem key={proc} secondaryAction={
                   <IconButton edge="end" onClick={() => removeProc(proc)}><DeleteIcon /></IconButton>
                 }>
-                  <ListItemText primary={proc} />
+                  <ListItemText primary={typeof proc === 'object' ? proc.name : proc} />
                 </ListItem>
               ))}
             </List>

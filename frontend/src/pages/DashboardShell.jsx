@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  AppBar, Toolbar, Typography, IconButton, Drawer, List, ListItem, ListItemIcon, ListItemText, Box, Grid, Card, CardContent, Chip, Button, Divider, Paper, List as MuiList, ListItem as MuiListItem, ListItemText as MuiListItemText, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, DialogContentText, Checkbox, FormControlLabel, InputAdornment, Switch, Select, MenuItem, Avatar, Tooltip, Popover, FormControl, InputLabel, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, Paper as MuiPaper
+  AppBar, Toolbar, Typography, IconButton, Drawer, List, ListItem, ListItemIcon, ListItemText, Box, Grid, Card, CardContent, Chip, Button, Divider, Paper, List as MuiList, ListItem as MuiListItem, ListItemText as MuiListItemText, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, AlertTitle, DialogContentText, Checkbox, FormControlLabel, InputAdornment, Switch, Select, MenuItem, Avatar, Tooltip, Popover, FormControl, InputLabel, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, Paper as MuiPaper, Alert as MuiAlert, LinearProgress, Badge, Fab, SpeedDial, SpeedDialAction, SpeedDialIcon, ListItemButton, Collapse, Accordion, AccordionSummary, AccordionDetails, Tabs, Tab, CircularProgress
 } from '@mui/material';
+import { TabContext, TabPanel } from '@mui/lab';
 import MenuIcon from '@mui/icons-material/Menu';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import ListAltIcon from '@mui/icons-material/ListAlt';
@@ -22,9 +24,9 @@ import TimelineSeparator from '@mui/lab/TimelineSeparator';
 import TimelineConnector from '@mui/lab/TimelineConnector';
 import TimelineContent from '@mui/lab/TimelineContent';
 import TimelineDot from '@mui/lab/TimelineDot';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import LogsPage from './LogsPage';
-import SettingsPage from './SettingsPage';
+
 import MessageIcon from '@mui/icons-material/Message';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
 import GroupWorkIcon from '@mui/icons-material/GroupWork';
@@ -39,6 +41,22 @@ import SchoolIcon from '@mui/icons-material/School';
 import NetworkCheckIcon from '@mui/icons-material/NetworkCheck';
 import SpeedIcon from '@mui/icons-material/Speed';
 import DataUsageIcon from '@mui/icons-material/DataUsage';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
+import NotificationsOffIcon from '@mui/icons-material/NotificationsOff';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import DownloadIcon from '@mui/icons-material/Download';
+import UploadIcon from '@mui/icons-material/Upload';
+import AssessmentIcon from '@mui/icons-material/Assessment';
+import ReportIcon from '@mui/icons-material/Report';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import InfoIcon from '@mui/icons-material/Info';
+import BlockIcon from '@mui/icons-material/Block';
+import ErrorIcon from '@mui/icons-material/Error';
+import PersonIcon from '@mui/icons-material/Person';
+import HistoryIcon from '@mui/icons-material/History';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import Brightness4Icon from '@mui/icons-material/Brightness4';
+import Brightness7Icon from '@mui/icons-material/Brightness7';
 
 // Remove mockLabs and mockAlerts, only use real data from backend
 
@@ -52,6 +70,9 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
   const [customMsg, setCustomMsg] = useState('');
 
   useEffect(() => {
+    console.log('Device data received:', device);
+    console.log('Device blocklist:', device?.blocklist);
+    console.log('Device procList:', device?.procList);
     setLocalBlocklist(device?.blocklist || []);
     setLocalProcList(device?.procList || []);
     if (device && device._id) {
@@ -68,10 +89,13 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
       setBlockInput('');
     }
   };
+  
   const handleRemoveBlock = (domain) => {
     setLocalBlocklist(localBlocklist.filter(d => d !== domain));
   };
+  
   const handleSaveBlocklist = () => {
+    console.log('Saving blocklist:', localBlocklist);
     onUpdateBlocklist(device, localBlocklist);
   };
 
@@ -81,9 +105,11 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
       setProcInput('');
     }
   };
+  
   const handleRemoveProc = (proc) => {
     setLocalProcList(localProcList.filter(p => p !== proc));
   };
+  
   const handleSaveProcList = () => {
     onUpdateProcList(device, localProcList);
   };
@@ -102,8 +128,11 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
         <Typography variant="body2" sx={{ mt: 1, fontWeight: 500 }}>Processes:</Typography>
         <MuiList dense>
           {(device.processes || []).map((proc, idx) => (
-            <MuiListItem key={idx}>
-              <MuiListItemText primary={proc} />
+            <MuiListItem key={proc.pid || idx}>
+              <MuiListItemText 
+                primary={typeof proc === 'object' ? `${proc.name} (PID: ${proc.pid})` : proc}
+                secondary={typeof proc === 'object' ? `CPU: ${proc.cpu}% | Mem: ${proc.memory} MB` : ''}
+              />
             </MuiListItem>
           ))}
         </MuiList>
@@ -114,7 +143,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
           <Button variant="contained" onClick={handleAddBlock}>Add</Button>
         </Box>
         <MuiList dense>
-          {(localBlocklist || []).map((domain, idx) => (
+          {(localBlocklist || []).map((domain) => (
             <MuiListItem key={domain} secondaryAction={
               <IconButton edge="end" onClick={() => handleRemoveBlock(domain)}><DeleteIcon /></IconButton>
             }>
@@ -130,7 +159,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
           <Button variant="contained" onClick={handleAddProc}>Add</Button>
         </Box>
         <MuiList dense>
-          {(localProcList || []).map((proc, idx) => (
+          {(localProcList || []).map((proc) => (
             <MuiListItem key={proc} secondaryAction={
               <IconButton edge="end" onClick={() => handleRemoveProc(proc)}><DeleteIcon /></IconButton>
             }>
@@ -380,7 +409,8 @@ function ScreenSharingModal({ open, onClose, devices, onStartSharing, onStopShar
   );
 }
 
-function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSelect, onSelectAll, allSelected, labFilter, setLabFilter, search, setSearch, groupFilter, setGroupFilter, onAssignGroup }) {
+function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSelect, onSelectAll, allSelected, labFilter, setLabFilter, search, setSearch, groupFilter, setGroupFilter, onQuickAction }) {
+
   // Show all devices, but style offline ones differently
   const filteredDevices = devices.filter(d =>
     (labFilter ? d.lab === labFilter : true) &&
@@ -437,7 +467,7 @@ function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSe
       ) : (
         <Grid container spacing={4} justifyContent="center" alignItems="stretch">
           {connectedDevices.map(device => (
-            <Grid item xs={12} sm={6} md={4} lg={3} key={device._id} sx={{ display: 'flex', justifyContent: 'center' }}>
+            <Grid gridColumn="span 12" key={device._id} sx={{ display: 'flex', justifyContent: 'center' }}>
               <Box sx={{ position: 'relative', width: 320 }}>
                 <Card
                   sx={{
@@ -447,70 +477,238 @@ function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSe
                     flexDirection: 'column',
                     justifyContent: 'space-between',
                     alignItems: 'stretch',
-                    bgcolor: device.isOnline ? 'rgba(33, 150, 243, 0.08)' : 'rgba(180, 180, 180, 0.10)',
-                    borderLeft: `6px solid ${device.isOnline ? '#1976d2' : '#d32f2f'}`,
-                    borderRadius: 3,
-                    boxShadow: 4,
+                    bgcolor: device.isOnline ? 'rgba(33, 150, 243, 0.05)' : 'rgba(180, 180, 180, 0.08)',
+                    border: `2px solid ${device.isOnline ? '#4caf50' : '#f44336'}`,
+                    borderRadius: 4,
+                    boxShadow: device.isOnline ? 6 : 2,
                     cursor: device.isOnline ? 'pointer' : 'not-allowed',
                     position: 'relative',
-                    opacity: device.isOnline ? 1 : 0.7,
-                    transition: 'transform 0.18s, box-shadow 0.18s, background 0.18s',
+                    opacity: device.isOnline ? 1 : 0.6,
+                    transition: 'all 0.3s ease',
                     '&:hover': device.isOnline ? {
-                      transform: 'translateY(-6px) scale(1.04)',
-                      boxShadow: 10,
-                      bgcolor: 'rgba(33, 150, 243, 0.16)',
+                      transform: 'translateY(-8px) scale(1.02)',
+                      boxShadow: 12,
+                      bgcolor: 'rgba(33, 150, 243, 0.12)',
+                      borderColor: '#2196f3'
                     } : {},
                     p: 2,
+                    overflow: 'hidden'
                   }}
                   onClick={() => device.isOnline && onDeviceClick(device)}
                   tabIndex={0}
                   aria-label={`Open details for ${device.name}`}
                   onKeyDown={e => { if (e.key === 'Enter' && device.isOnline) onDeviceClick(device); }}
                 >
+                  {/* Status Indicator */}
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: 4,
+                      bgcolor: device.isOnline ? '#4caf50' : '#f44336',
+                      zIndex: 1
+                    }}
+                  />
+                  
                   <Checkbox
                     checked={selected.includes(device._id)}
                     onClick={e => { e.stopPropagation(); onSelect(device._id); }}
-                    sx={{ position: 'absolute', top: 8, left: 8, zIndex: 2 }}
+                    sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}
                     inputProps={{ 'aria-label': `Select ${device.name}` }}
                     disabled={!device.isOnline}
                   />
-                  <CardContent sx={{ pt: 4, pb: 2, flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1, gap: 1 }}>
-                      <Avatar sx={{ bgcolor: device.isOnline ? 'primary.main' : 'grey.500', width: 40, height: 40 }}>
-                        <ComputerIcon />
+                  
+                  <CardContent sx={{ pt: 6, pb: 2, flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    {/* Device Header */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1.5 }}>
+                      <Avatar 
+                        sx={{ 
+                          bgcolor: device.isOnline ? 'primary.main' : 'grey.500', 
+                          width: 48, 
+                          height: 48,
+                          boxShadow: 2,
+                          border: '2px solid white'
+                        }}
+                      >
+                        <ComputerIcon sx={{ fontSize: 24 }} />
                       </Avatar>
-                      <Typography variant="h6" sx={{ fontWeight: 700 }}>{device.name}</Typography>
+                      <Box>
+                        <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                          {device.name}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
+                          {device.ip}
+                        </Typography>
+                      </Box>
                     </Box>
-                    <Typography variant="body2" color="text.secondary">{device.ip}</Typography>
-                    <Chip icon={<MeetingRoomIcon />} label={device.lab} size="small" color={device.lab === 'Lab A' ? 'primary' : device.lab === 'Lab B' ? 'success' : 'warning'} sx={{ mt: 1, mb: 1 }} />
-                    <Box sx={{ mt: 1, mb: 1, display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
-                      <Chip label={device.isOnline ? 'On' : 'Offline'} color={device.isOnline ? 'primary' : 'default'} size="small" />
-                      <Chip label={`CPU: ${device.cpu || '--'}%`} color={device.cpu > 80 ? 'error' : 'primary'} size="small" />
-                      <Chip label={`Mem: ${device.memory || '--'}%`} color={device.memory > 80 ? 'error' : 'primary'} size="small" />
+                    
+                    {/* Lab Badge */}
+                    <Chip 
+                      icon={<MeetingRoomIcon />} 
+                      label={device.lab || 'Unknown Lab'} 
+                      size="small" 
+                      color={device.lab === 'Lab A' ? 'primary' : device.lab === 'Lab B' ? 'success' : 'warning'} 
+                      sx={{ mb: 2, fontWeight: 600 }} 
+                    />
+                    
+                    {/* Status and Metrics */}
+                    <Box sx={{ width: '100%', mb: 2 }}>
+                      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center', mb: 1 }}>
+                        <Chip 
+                          label={device.isOnline ? '🟢 Online' : '🔴 Offline'} 
+                          color={device.isOnline ? 'success' : 'error'} 
+                          size="small"
+                          sx={{ fontWeight: 600 }}
+                        />
+                      </Box>
+                      
+                      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
+                        <Chip 
+                          label={`CPU: ${device.cpu || '--'}%`} 
+                          color={device.cpu > 80 ? 'error' : device.cpu > 60 ? 'warning' : 'primary'} 
+                          size="small"
+                          variant="outlined"
+                        />
+                        <Chip 
+                          label={`RAM: ${device.memory || '--'}%`} 
+                          color={device.memory > 80 ? 'error' : device.memory > 60 ? 'warning' : 'primary'} 
+                          size="small"
+                          variant="outlined"
+                        />
+                      </Box>
                     </Box>
+                    
+                    {/* Process Count */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                      <PlayArrowIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                      <Typography variant="body2" color="text.secondary">
+                        {device.processes?.length || 0} processes running
+                      </Typography>
+                    </Box>
+                    
+                    {/* Offline Status */}
                     {!device.isOnline && (
-                      <Box sx={{ mt: 2, mb: 1, display: 'flex', alignItems: 'center', color: 'error.main', width: '100%', justifyContent: 'center' }}>
-                        <PowerOffIcon sx={{ mr: 1 }} />
-                        <Typography variant="body2" fontWeight={600}>Offline</Typography>
+                      <Box sx={{ 
+                        mt: 1, 
+                        mb: 1, 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        color: 'error.main', 
+                        width: '100%', 
+                        justifyContent: 'center',
+                        p: 1,
+                        bgcolor: 'error.light',
+                        borderRadius: 2
+                      }}>
+                        <PowerOffIcon sx={{ mr: 1, fontSize: 20 }} />
+                        <Typography variant="body2" fontWeight={600}>Device Offline</Typography>
                       </Box>
                     )}
-                    {!device.isOnline && device.lastSeen && (
-                      <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>
-                        Last seen: {new Date(device.lastSeen).toLocaleString()}
+                    
+                    {/* Last Seen */}
+                    {device.lastSeen && (
+                      <Typography variant="caption" color="text.secondary" sx={{ mb: 1, textAlign: 'center' }}>
+                        Last seen: {friendlyTimeAgo(device.lastSeen)}
                       </Typography>
                     )}
                   </CardContent>
+                  
+                  {/* Action Buttons */}
                   <Box sx={{ mt: 2, display: 'flex', gap: 1, justifyContent: 'center', pb: 2 }}>
                     <Tooltip title={device.isOnline ? "Lock this PC" : "Device is offline. Actions disabled."} arrow>
-                      <span><Button variant="outlined" size="small" onClick={e => { e.stopPropagation(); onLock(device); }} disabled={!device.isOnline}>Lock</Button></span>
+                      <span>
+                        <Button 
+                          variant="outlined" 
+                          size="small" 
+                          onClick={e => { e.stopPropagation(); onLock(device); }} 
+                          disabled={!device.isOnline}
+                          sx={{ 
+                            borderRadius: 2,
+                            minWidth: 60,
+                            '&:hover': { bgcolor: 'primary.light', color: 'white' }
+                          }}
+                        >
+                          🔒 Lock
+                        </Button>
+                      </span>
                     </Tooltip>
-                    <Tooltip title={device.isOnline ? "Block a site on this PC" : "Device is offline. Actions disabled."} arrow>
-                      <span><Button variant="contained" size="small" color="warning" onClick={e => { e.stopPropagation(); onBlock(device); }} disabled={!device.isOnline}>Block Site</Button></span>
-                    </Tooltip>
-                    <Tooltip title={device.isOnline ? "Start Screen Sharing" : "Device is offline. Actions disabled."} arrow>
-                      <span><Button variant="outlined" size="small" onClick={e => { e.stopPropagation(); onStartScreenSharing(device._id, devices.filter(d => d.isOnline).map(d => d._id), 'instructor'); }} disabled={!device.isOnline}>Screen Share</Button></span>
+                    <Tooltip title={device.isOnline ? "Block websites on this PC" : "Device is offline. Actions disabled."} arrow>
+                      <span>
+                        <Button 
+                          variant="contained" 
+                          size="small" 
+                          color="warning" 
+                          onClick={e => { e.stopPropagation(); onBlock(device); }} 
+                          disabled={!device.isOnline}
+                          sx={{ 
+                            borderRadius: 2,
+                            minWidth: 60,
+                            '&:hover': { bgcolor: 'warning.dark' }
+                          }}
+                        >
+                          🚫 Block
+                        </Button>
+                      </span>
                     </Tooltip>
                   </Box>
+                  
+                  {/* Quick Actions Row */}
+                  {device.isOnline && (
+                    <Box sx={{ mt: 1, display: 'flex', gap: 0.5, justifyContent: 'center', pb: 1, flexWrap: 'wrap' }}>
+                      <Tooltip title="Kill Chrome" arrow>
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={e => { e.stopPropagation(); onQuickAction(device, 'kill_chrome'); }}
+                          sx={{ bgcolor: 'error.main', color: 'white', '&:hover': { bgcolor: 'error.dark' } }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Block Chrome" arrow>
+                        <IconButton
+                          size="small"
+                          color="warning"
+                          onClick={e => { e.stopPropagation(); onQuickAction(device, 'block_chrome'); }}
+                          sx={{ bgcolor: 'warning.main', color: 'white', '&:hover': { bgcolor: 'warning.dark' } }}
+                        >
+                          <BlockIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Kill Telegram" arrow>
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={e => { e.stopPropagation(); onQuickAction(device, 'kill_telegram'); }}
+                          sx={{ bgcolor: 'error.main', color: 'white', '&:hover': { bgcolor: 'error.dark' } }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Block Telegram" arrow>
+                        <IconButton
+                          size="small"
+                          color="warning"
+                          onClick={e => { e.stopPropagation(); onQuickAction(device, 'block_telegram'); }}
+                          sx={{ bgcolor: 'warning.main', color: 'white', '&:hover': { bgcolor: 'warning.dark' } }}
+                        >
+                          <BlockIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Show Message" arrow>
+                        <IconButton
+                          size="small"
+                          color="info"
+                          onClick={e => { e.stopPropagation(); onQuickAction(device, 'show_message'); }}
+                          sx={{ bgcolor: 'info.main', color: 'white', '&:hover': { bgcolor: 'info.dark' } }}
+                        >
+                          <MessageIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  )}
                 </Card>
                 {!device.isOnline && (
                   <Box sx={{
@@ -594,220 +792,7 @@ function friendlyTimeAgo(dateString) {
   return new Date(dateString).toLocaleString();
 }
 
-function ExamModeModal({ open, onClose, devices, onStartExam, onStopExam, examActive }) {
-  const [examSettings, setExamSettings] = useState({
-    duration: 120, // minutes
-    blockInternet: true,
-    blockUSB: true,
-    blockPrinting: true,
-    disableTaskManager: true,
-    disableAltTab: true,
-    lockScreens: true,
-    monitorActivity: true,
-    allowedApps: ['notepad.exe', 'wordpad.exe'],
-    allowedWebsites: [],
-    examMessage: 'Exam in progress. Please do not attempt to access unauthorized resources.'
-  });
-  const [selectedDevices, setSelectedDevices] = useState([]);
-  const [examName, setExamName] = useState('');
 
-  const handleStartExam = () => {
-    if (examName.trim() && selectedDevices.length > 0) {
-      onStartExam(examName, selectedDevices, examSettings);
-    }
-  };
-
-  const handleStopExam = () => {
-    onStopExam();
-  };
-
-  const onlineDevices = devices.filter(d => d.isOnline);
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <SecurityIcon />
-          Exam Mode Configuration
-        </Box>
-      </DialogTitle>
-      <DialogContent>
-        {!examActive ? (
-          <>
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Exam Details</Typography>
-              <TextField
-                label="Exam Name"
-                value={examName}
-                onChange={(e) => setExamName(e.target.value)}
-                fullWidth
-                sx={{ mb: 2 }}
-                placeholder="e.g., Computer Science Final Exam"
-              />
-              <TextField
-                label="Duration (minutes)"
-                type="number"
-                value={examSettings.duration}
-                onChange={(e) => setExamSettings({...examSettings, duration: parseInt(e.target.value) || 120})}
-                sx={{ width: 200 }}
-              />
-            </Box>
-
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Security Settings</Typography>
-              <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={examSettings.blockInternet}
-                        onChange={(e) => setExamSettings({...examSettings, blockInternet: e.target.checked})}
-                      />
-                    }
-                    label="Block Internet Access"
-                  />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={examSettings.blockUSB}
-                        onChange={(e) => setExamSettings({...examSettings, blockUSB: e.target.checked})}
-                      />
-                    }
-                    label="Block USB Devices"
-                  />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={examSettings.blockPrinting}
-                        onChange={(e) => setExamSettings({...examSettings, blockPrinting: e.target.checked})}
-                      />
-                    }
-                    label="Block Printing"
-                  />
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={examSettings.disableTaskManager}
-                        onChange={(e) => setExamSettings({...examSettings, disableTaskManager: e.target.checked})}
-                      />
-                    }
-                    label="Disable Task Manager"
-                  />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={examSettings.disableAltTab}
-                        onChange={(e) => setExamSettings({...examSettings, disableAltTab: e.target.checked})}
-                      />
-                    }
-                    label="Disable Alt+Tab"
-                  />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={examSettings.lockScreens}
-                        onChange={(e) => setExamSettings({...examSettings, lockScreens: e.target.checked})}
-                      />
-                    }
-                    label="Lock Screens"
-                  />
-                </Grid>
-              </Grid>
-            </Box>
-
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Allowed Applications</Typography>
-              <TextField
-                label="Allowed Applications (comma-separated)"
-                value={examSettings.allowedApps.join(', ')}
-                onChange={(e) => setExamSettings({...examSettings, allowedApps: e.target.value.split(',').map(s => s.trim()).filter(s => s)})}
-                fullWidth
-                placeholder="notepad.exe, wordpad.exe, calc.exe"
-              />
-            </Box>
-
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Exam Message</Typography>
-              <TextField
-                label="Message to display on screens"
-                value={examSettings.examMessage}
-                onChange={(e) => setExamSettings({...examSettings, examMessage: e.target.value})}
-                fullWidth
-                multiline
-                rows={3}
-              />
-            </Box>
-
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2 }}>Target Devices</Typography>
-              <Box sx={{ maxHeight: 200, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
-                {onlineDevices.map(device => (
-                  <FormControlLabel
-                    key={device._id}
-                    control={
-                      <Checkbox
-                        checked={selectedDevices.includes(device._id)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedDevices([...selectedDevices, device._id]);
-                          } else {
-                            setSelectedDevices(selectedDevices.filter(id => id !== device._id));
-                          }
-                        }}
-                      />
-                    }
-                    label={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <ComputerIcon />
-                        {device.name} ({device.ip})
-                      </Box>
-                    }
-                  />
-                ))}
-              </Box>
-            </Box>
-          </>
-        ) : (
-          <Box sx={{ textAlign: 'center', py: 4 }}>
-            <SecurityIcon sx={{ fontSize: 64, color: 'warning.main', mb: 2 }} />
-            <Typography variant="h5" sx={{ mb: 2 }}>Exam Mode Active</Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-              Enhanced security measures are currently active on all selected devices.
-            </Typography>
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              All unauthorized activities are being monitored and logged.
-            </Alert>
-          </Box>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        {!examActive ? (
-          <Button
-            variant="contained"
-            color="warning"
-            startIcon={<SecurityIcon />}
-            onClick={handleStartExam}
-            disabled={!examName.trim() || selectedDevices.length === 0}
-          >
-            Start Exam Mode
-          </Button>
-        ) : (
-          <Button
-            variant="contained"
-            color="error"
-            startIcon={<SecurityIcon />}
-            onClick={handleStopExam}
-          >
-            Stop Exam Mode
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
-  );
-}
 
 function NetworkMonitoringModal({ open, onClose, devices }) {
   const [networkData, setNetworkData] = useState({});
@@ -1021,554 +1006,1078 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
   );
 }
 
-function DashboardShell({ onLogout, role, onRoleChange, mode, onModeToggle }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerCollapsed, setDrawerCollapsed] = useState(false);
-  const [selectedDevice, setSelectedDevice] = useState(null);
-  const [broadcastOpen, setBroadcastOpen] = useState(false);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const [snackbarMsg, setSnackbarMsg] = useState('');
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState(null);
-  const [confirmDevice, setConfirmDevice] = useState(null);
-  const [devices, setDevices] = useState([]);
+
+
+// Enhanced device card component with quick actions
+const DeviceCard = ({ device, onDeviceClick, onQuickAction }) => {
+  const [showQuickActions, setShowQuickActions] = useState(false);
+
+  return (
+    <Card
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        cursor: 'pointer',
+        transition: 'all 0.3s ease',
+        '&:hover': {
+          transform: 'translateY(-4px)',
+          boxShadow: 4
+        },
+        border: device.isOnline ? '2px solid #4caf50' : '2px solid #f44336',
+        position: 'relative'
+      }}
+      onClick={() => onDeviceClick(device)}
+      onMouseEnter={() => setShowQuickActions(true)}
+      onMouseLeave={() => setShowQuickActions(false)}
+    >
+      <CardContent sx={{ flexGrow: 1 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+          <Typography variant="h6" component="div">
+            {device.name}
+          </Typography>
+          <Chip
+            label={device.isOnline ? 'Online' : 'Offline'}
+            color={device.isOnline ? 'success' : 'error'}
+            size="small"
+          />
+        </Box>
+        
+        <Typography color="text.secondary" gutterBottom>
+          IP: {device.ip}
+        </Typography>
+        
+        <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+          <Chip 
+            label={`CPU: ${device.cpu}%`} 
+            color={device.cpu > 80 ? 'error' : 'primary'} 
+            size="small" 
+          />
+          <Chip 
+            label={`Mem: ${device.memory}%`} 
+            color={device.memory > 80 ? 'error' : 'primary'} 
+            size="small" 
+          />
+        </Box>
+        
+        <Typography variant="body2" color="text.secondary">
+          Processes: {device.processes?.length || 0}
+        </Typography>
+        
+        <Typography variant="body2" color="text.secondary">
+          Last seen: {friendlyTimeAgo(device.lastSeen)}
+        </Typography>
+
+        {/* Quick Actions Overlay */}
+        {showQuickActions && device.isOnline && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              bgcolor: 'rgba(0,0,0,0.8)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 1,
+              p: 2,
+              borderRadius: 1
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Typography variant="h6" color="white" sx={{ mb: 2 }}>
+              Quick Actions
+            </Typography>
+            
+            {/* Row 1: Basic Controls */}
+            <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
+              <Tooltip title="Lock Screen">
+                <IconButton
+                  size="small"
+                  color="primary"
+                  onClick={() => onQuickAction(device, 'lock')}
+                  sx={{ bgcolor: 'primary.main', color: 'white', '&:hover': { bgcolor: 'primary.dark' } }}
+                >
+                  <PowerOffIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Shutdown">
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={() => onQuickAction(device, 'shutdown')}
+                  sx={{ bgcolor: 'error.main', color: 'white', '&:hover': { bgcolor: 'error.dark' } }}
+                >
+                  <PowerSettingsNewIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Show Message">
+                <IconButton
+                  size="small"
+                  color="info"
+                  onClick={() => onQuickAction(device, 'show_message')}
+                  sx={{ bgcolor: 'info.main', color: 'white', '&:hover': { bgcolor: 'info.dark' } }}
+                >
+                  <MessageIcon />
+                </IconButton>
+              </Tooltip>
+            </Box>
+
+            {/* Row 2: Chrome Controls */}
+            <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
+              <Tooltip title="Kill Chrome">
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={() => onQuickAction(device, 'kill_chrome')}
+                  sx={{ bgcolor: 'error.main', color: 'white', '&:hover': { bgcolor: 'error.dark' } }}
+                >
+                  <DeleteIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Block Chrome">
+                <IconButton
+                  size="small"
+                  color="warning"
+                  onClick={() => onQuickAction(device, 'block_chrome')}
+                  sx={{ bgcolor: 'warning.main', color: 'white', '&:hover': { bgcolor: 'warning.dark' } }}
+                >
+                  <BlockIcon />
+                </IconButton>
+              </Tooltip>
+              <Typography variant="caption" color="white" sx={{ alignSelf: 'center' }}>
+                Chrome
+              </Typography>
+            </Box>
+
+            {/* Row 3: Telegram Controls */}
+            <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
+              <Tooltip title="Kill Telegram">
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={() => onQuickAction(device, 'kill_telegram')}
+                  sx={{ bgcolor: 'error.main', color: 'white', '&:hover': { bgcolor: 'error.dark' } }}
+                >
+                  <DeleteIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Block Telegram">
+                <IconButton
+                  size="small"
+                  color="warning"
+                  onClick={() => onQuickAction(device, 'block_telegram')}
+                  sx={{ bgcolor: 'warning.main', color: 'white', '&:hover': { bgcolor: 'warning.dark' } }}
+                >
+                  <BlockIcon />
+                </IconButton>
+              </Tooltip>
+              <Typography variant="caption" color="white" sx={{ alignSelf: 'center' }}>
+                Telegram
+              </Typography>
+            </Box>
+
+            {/* Row 4: Discord Controls */}
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Tooltip title="Kill Discord">
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={() => onQuickAction(device, 'kill_discord')}
+                  sx={{ bgcolor: 'error.main', color: 'white', '&:hover': { bgcolor: 'error.dark' } }}
+                >
+                  <DeleteIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Block Discord">
+                <IconButton
+                  size="small"
+                  color="warning"
+                  onClick={() => onQuickAction(device, 'block_discord')}
+                  sx={{ bgcolor: 'warning.main', color: 'white', '&:hover': { bgcolor: 'warning.dark' } }}
+                >
+                  <BlockIcon />
+                </IconButton>
+              </Tooltip>
+              <Typography variant="caption" color="white" sx={{ alignSelf: 'center' }}>
+                Discord
+              </Typography>
+            </Box>
+          </Box>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+function DashboardShell({ onLogout, role, mode, onModeToggle }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [devices, setDevices] = useState([]);
+  const [selectedDevice, setSelectedDevice] = useState(null);
   const [selected, setSelected] = useState([]);
+  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
+  const [showScreenSharingModal, setShowScreenSharingModal] = useState(false);
+
+  const [showNetworkModal, setShowNetworkModal] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [systemStats, setSystemStats] = useState({
+    totalDevices: 0,
+    onlineDevices: 0,
+    offlineDevices: 0,
+    averageCPU: 0,
+    averageMemory: 0
+  });
+  
+  // Add missing state variables for DashboardMain
   const [labFilter, setLabFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [alertsConfigOpen, setAlertsConfigOpen] = useState(false);
-  const [alertSettings, setAlertSettings] = useState({ cpuThreshold: 90, restrictedProcess: 'chrome.exe' });
-  const [lastAlertId, setLastAlertId] = useState(null);
-  const seenAlertIds = useRef(new Set());
-  const [groups, setGroups] = useState([]);
   const [groupFilter, setGroupFilter] = useState('');
-  const [activityAnchorEl, setActivityAnchorEl] = useState(null);
-  const [activityLogs, setActivityLogs] = useState([]);
-  const [activityDevice, setActivityDevice] = useState(null);
-  const [alertCenterAnchorEl, setAlertCenterAnchorEl] = useState(null);
-  const [alertLogs, setAlertLogs] = useState([]);
-  const [readAlertIds, setReadAlertIds] = useState([]);
-  const [alertSearch, setAlertSearch] = useState('');
-  const [alertDeviceFilter, setAlertDeviceFilter] = useState('');
-  const [screenSharingOpen, setScreenSharingOpen] = useState(false);
-  const [activeSharing, setActiveSharing] = useState(null);
-  const [examModeOpen, setExamModeOpen] = useState(false);
-  const [examModeActive, setExamModeActive] = useState(false);
-  const [networkMonitoringOpen, setNetworkMonitoringOpen] = useState(false);
+  
+  // Exam Mode toggle state
+  const [examModeEnabled, setExamModeEnabled] = useState(false);
+  const [examModeLoading, setExamModeLoading] = useState(false);
 
-  // Fetch groups
-  useEffect(() => {
-    async function fetchGroups() {
-      try {
-        const res = await fetch('/api/devices/groups');
-        const data = await res.json();
-        setGroups(data);
-      } catch {}
-    }
-    fetchGroups();
-  }, []);
+  const [adminIp, setAdminIp] = useState('');
+  const [loadingDevices, setLoadingDevices] = useState(true);
+  const [deviceError, setDeviceError] = useState('');
 
   useEffect(() => {
-    async function fetchDevices() {
-      try {
-        const res = await fetch('http://localhost:4000/api/devices');
-        let data = await res.json();
-        const now = Date.now();
-        data = data.map(d => ({
-          ...d,
-          isOnline: d.status === 'On' && d.lastSeen && (now - new Date(d.lastSeen).getTime() < 30000)
-        }));
-        setDevices(data);
-      } catch (err) {
-        console.error('Failed to fetch devices:', err);
-      }
-    }
-    fetchDevices();
-    const interval = setInterval(fetchDevices, 3000); // was 10000 (10s), now 3s
-    return () => clearInterval(interval);
+    fetch('/api/devices/admin-ip')
+      .then(res => res.json())
+      .then(data => setAdminIp(data.adminIp))
+      .catch(() => setAdminIp('unknown'));
   }, []);
 
-  // Poll for new logs/alerts
-  useEffect(() => {
-    async function pollAlerts() {
-      try {
-        const res = await fetch('/api/devices');
-        const devices = await res.json();
-        for (const device of devices) {
-          const logsRes = await fetch(`/api/devices/${device._id}/logs`);
-          const logs = await logsRes.json();
-          for (const log of logs) {
-            if (log.type === 'alert' && !seenAlertIds.current.has(log._id)) {
-              setSnackbarMsg(`ALERT: ${device.name}: ${log.message}`);
-              setSnackbarOpen(true);
-              seenAlertIds.current.add(log._id);
-              break;
-            }
-          }
-        }
-      } catch (err) {
-        // Ignore errors
-      }
-    }
-    pollAlerts();
-    const interval = setInterval(pollAlerts, 5000);
-    return () => clearInterval(interval);
-  }, []);
+  // Enhanced notification system
+  const handleNotification = (type, message, severity = 'info') => {
+    const newNotification = {
+      id: Date.now(),
+      type,
+      message,
+      severity,
+      timestamp: new Date()
+    };
+    setNotifications(prev => [newNotification, ...prev.slice(0, 4)]);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+      setNotifications(prev => prev.filter(n => n.id !== newNotification.id));
+    }, 5000);
+  };
 
-  useEffect(() => {
-    async function fetchAlertLogs() {
-      const res = await fetch('/api/logs?type=alert');
-      const data = await res.json();
-      setAlertLogs(data);
-    }
-    fetchAlertLogs();
-    const interval = setInterval(fetchAlertLogs, 10000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleBroadcastSend = async (command, msg) => {
-    setBroadcastOpen(false);
+  // Smart refresh function - refreshes data without page reload
+  const handleRefresh = async () => {
     try {
-      let params = {};
-      if (command === 'show_message') params.message = msg;
-      await fetch('/api/devices/broadcast', {
+      setLoadingDevices(true);
+      setDeviceError(null);
+      
+      // Fetch fresh data
+      const response = await fetch('/api/devices');
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const freshDevices = await response.json();
+      setDevices(freshDevices);
+      
+      // Update system stats
+      const newSystemStats = calculateSystemStats(freshDevices);
+      setSystemStats(newSystemStats);
+      
+      handleNotification('success', 'Data refreshed successfully', 'success');
+    } catch (error) {
+      console.error('Refresh error:', error);
+      setDeviceError('Failed to refresh data. Please try again.');
+      handleNotification('error', 'Failed to refresh data', 'error');
+    } finally {
+      setLoadingDevices(false);
+    }
+  };
+
+  // Calculate system statistics
+  const calculateSystemStats = (devices) => {
+    const total = devices.length;
+    const online = devices.filter(d => d.isOnline).length;
+    const offline = total - online;
+    const avgCPU = total > 0 ? devices.reduce((sum, d) => sum + (d.cpu || 0), 0) / total : 0;
+    const avgMemory = total > 0 ? devices.reduce((sum, d) => sum + (d.memory || 0), 0) / total : 0;
+    
+    setSystemStats({
+      totalDevices: total,
+      onlineDevices: online,
+      offlineDevices: offline,
+      averageCPU: Math.round(avgCPU),
+      averageMemory: Math.round(avgMemory)
+    });
+  };
+
+
+
+  // Generate comprehensive report
+  const generateReport = async () => {
+    try {
+      const response = await fetch('/api/devices/report');
+      const report = await response.json();
+      
+      // Create downloadable report
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `labmonitor_report_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      handleNotification('success', 'Report generated successfully!', 'success');
+    } catch {
+      handleNotification('error', 'Failed to generate report', 'error');
+    }
+  };
+
+  // Bulk process operations
+  const bulkKillProcess = async (processName) => {
+    try {
+      console.log('Broadcasting kill_process to all devices:', processName);
+      const response = await fetch('/api/devices/bulk/kill-process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command, params })
+        body: JSON.stringify({ process_name: processName })
       });
-      setSnackbarMsg('Broadcast sent!');
-      setSnackbarOpen(true);
+      if (response.ok) {
+        handleNotification('success', `Killed ${processName} on all devices`, 'success');
+      } else {
+        handleNotification('error', `Failed to kill ${processName}`, 'error');
+      }
     } catch (err) {
-      setSnackbarMsg('Failed to send broadcast');
-      setSnackbarOpen(true);
+      console.error('Bulk kill process error:', err);
+      handleNotification('error', `Error killing ${processName}`, 'error');
+    }
+  };
+
+  const bulkBlockProcess = async (processName) => {
+    try {
+      console.log('Broadcasting block_process to all devices:', processName);
+      const response = await fetch('/api/devices/bulk/block-process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ process_name: processName })
+      });
+      if (response.ok) {
+        handleNotification('success', `Blocked ${processName} on all devices`, 'success');
+      } else {
+        handleNotification('error', `Failed to block ${processName}`, 'error');
+      }
+    } catch (err) {
+      console.error('Bulk block process error:', err);
+      handleNotification('error', `Error blocking ${processName}`, 'error');
+    }
+  };
+
+  // Exam Mode toggle functions
+  const toggleExamMode = async (enabled) => {
+    setExamModeLoading(true);
+    try {
+      const response = await fetch('/api/exam/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          enabled,
+          examName: enabled ? 'Lab Exam Mode' : '',
+          instructor: 'Lab Assistant',
+          course: 'General'
+        })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setExamModeEnabled(enabled);
+        handleNotification(
+          'success', 
+          `Exam Mode ${enabled ? 'ENABLED' : 'DISABLED'} on ${data.results.filter(r => r.success).length} devices`, 
+          'success'
+        );
+      } else {
+        handleNotification('error', `Failed to ${enabled ? 'enable' : 'disable'} Exam Mode`, 'error');
+      }
+    } catch {
+      handleNotification('error', `Error toggling Exam Mode`, 'error');
+    } finally {
+      setExamModeLoading(false);
+    }
+  };
+
+
+
+  // Enhanced data fetching
+  useEffect(() => {
+    async function fetchDevices() {
+      setLoadingDevices(true);
+      setDeviceError('');
+      try {
+        const response = await fetch('/api/devices');
+        if (!response.ok) throw new Error('Failed to fetch devices');
+        const data = await response.json();
+        setDevices(data);
+        calculateSystemStats(data);
+      } catch (err) {
+        setDeviceError('Failed to load devices. Please check your connection and try again.');
+        setDevices([]);
+      } finally {
+        setLoadingDevices(false);
+      }
+    }
+
+    async function pollAlerts() {
+      try {
+        const response = await fetch('/api/devices/stats');
+        await response.json();
+        // Handle alerts if needed
+      } catch {
+        console.error('Error polling alerts');
+      }
+    }
+
+    async function checkExamModeStatus() {
+      try {
+        const response = await fetch('/api/exam/status');
+        if (response.ok) {
+          const data = await response.json();
+          setExamModeEnabled(data.status.examModeEnabled);
+        }
+          } catch {
+      console.error('Error checking exam mode status');
+    }
+    }
+
+    // Initial fetch
+    fetchDevices();
+    checkExamModeStatus();
+
+    // Set up polling
+    const deviceInterval = setInterval(fetchDevices, 5000);
+    const alertInterval = setInterval(pollAlerts, 10000);
+    const examStatusInterval = setInterval(checkExamModeStatus, 5000);
+
+    return () => {
+      clearInterval(deviceInterval);
+      clearInterval(alertInterval);
+      clearInterval(examStatusInterval);
+    };
+  }, []);
+
+  // Enhanced command handling
+  const handleBroadcastSend = async (command, msg) => {
+    try {
+      const response = await fetch('/api/devices/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command, message: msg })
+      });
+      
+      if (response.ok) {
+        handleNotification('success', 'Broadcast command sent successfully!', 'success');
+
+      }
+    } catch {
+      handleNotification('error', 'Failed to send broadcast command', 'error');
     }
   };
 
   const handleLock = (device) => {
-    setConfirmDevice(device);
-    setConfirmAction('lock');
-    setConfirmOpen(true);
-  };
-  const handleBlock = (device) => {
-    setConfirmDevice(device);
-    setConfirmAction('block');
-    setConfirmOpen(true);
-  };
-  const handleConfirm = () => {
-    setConfirmOpen(false);
-    if (confirmAction === 'lock') {
-      setSnackbarMsg(`Locked ${confirmDevice.name}`);
-    } else if (confirmAction === 'block') {
-      setSnackbarMsg(`Blocked site on ${confirmDevice.name}`);
-    }
-    setSnackbarOpen(true);
+    onSendCommand(device, 'lock');
+    handleNotification('info', `Locked ${device.name}`, 'info');
   };
 
-  const handleUpdateBlocklist = (device, newBlocklist) => {
-    setDevices(devices => devices.map(d => d._id === device._id ? { ...d, blocklist: newBlocklist } : d));
-    setSnackbarMsg(`Blocklist updated for ${device.name}`);
-    setSnackbarOpen(true);
-    setSelectedDevice(null);
+  const handleBlock = (device) => {
+    setSelectedDevice(device);
+    handleNotification('info', `Opening block settings for ${device.name}`, 'info');
   };
-  const handleUpdateProcList = (device, newProcList) => {
-    setDevices(devices => devices.map(d => d._id === device._id ? { ...d, procList: newProcList } : d));
-    setSnackbarMsg(`Process list updated for ${device.name}`);
-    setSnackbarOpen(true);
-    setSelectedDevice(null);
+
+
+
+  const handleUpdateBlocklist = async (device, blocklist) => {
+    try {
+      console.log('Updating blocklist for device:', device._id, 'with:', blocklist);
+      
+      // Update device blocklist in backend
+      const response = await fetch(`/api/devices/${device._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ blocklist })
+      });
+      
+      console.log('Backend response status:', response.status);
+      
+      if (response.ok) {
+        const updatedDevice = await response.json();
+        console.log('Updated device data:', updatedDevice);
+        
+        // Send block_websites command to device
+        await onSendCommand(device, 'block_websites', { blocklist });
+        handleNotification('success', `Updated blocklist for ${device.name}`, 'success');
+      } else {
+        const errorData = await response.json();
+        console.error('Backend error:', errorData);
+        handleNotification('error', `Failed to update blocklist for ${device.name}`, 'error');
+      }
+    } catch (error) {
+      console.error('Frontend error:', error);
+      handleNotification('error', `Error updating blocklist for ${device.name}`, 'error');
+    }
+  };
+
+  const handleUpdateProcList = async (device, procList) => {
+    try {
+      // Update device process list in backend
+      const response = await fetch(`/api/devices/${device._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ procList })
+      });
+      
+      if (response.ok) {
+        // Send block_processes command to device
+        await onSendCommand(device, 'block_processes', { proc_list: procList });
+        handleNotification('success', `Updated process list for ${device.name}`, 'success');
+      } else {
+        handleNotification('error', `Failed to update process list for ${device.name}`, 'error');
+      }
+    } catch (error) {
+      handleNotification('error', `Error updating process list for ${device.name}`, 'error');
+    }
   };
 
   const handleSelect = (id) => {
-    setSelected(selected => selected.includes(id) ? selected.filter(sid => sid !== id) : [...selected, id]);
+    setSelected(prev => prev.includes(id) ? prev.filter(d => d !== id) : [...prev, id]);
   };
-  const handleSelectAll = () => {
-    const filtered = devices.filter(d =>
-      (labFilter ? d.lab === labFilter : true) &&
-      (search ? (d.name.toLowerCase().includes(search.toLowerCase()) || d.ip.includes(search)) : true) &&
-      (groupFilter ? d.group === groupFilter : true)
-    ).map(d => d._id);
-    if (selected.length === filtered.length) {
-      setSelected([]);
-    } else {
-      setSelected(filtered);
-    }
-  };
-  const allSelected = (() => {
-    const filtered = devices.filter(d =>
-      (labFilter ? d.lab === labFilter : true) &&
-      (search ? (d.name.toLowerCase().includes(search.toLowerCase()) || d.ip.includes(search)) : true) &&
-      (groupFilter ? d.group === groupFilter : true)
-    ).map(d => d._id);
-    return filtered.length > 0 && filtered.every(id => selected.includes(id));
-  })();
 
-  // Bulk actions
-  const handleBulkLock = () => {
-    setSnackbarMsg(`Locked ${selected.length} PCs`);
-    setSnackbarOpen(true);
-    setSelected([]);
+  const handleSelectAll = () => {
+    const onlineDevices = devices.filter(d => d.isOnline).map(d => d._id);
+    setSelected(prev => prev.length === onlineDevices.length ? [] : onlineDevices);
   };
-  const handleBulkBlock = () => {
-    setSnackbarMsg(`Blocked site on ${selected.length} PCs`);
-    setSnackbarOpen(true);
-    setSelected([]);
-  };
-  const handleBulkBroadcast = () => {
-    setSnackbarMsg(`Broadcast sent to ${selected.length} PCs`);
-    setSnackbarOpen(true);
-    setSelected([]);
+
+
+
+  // Enhanced quick action handling with logging and robust process name matching
+  const handleDeviceQuickAction = async (device, action) => {
+    if (!device.isOnline) {
+      handleNotification('error', `${device.name} is offline`, 'error');
+      return;
+    }
+
+    try {
+      let endpoint = '';
+      let params = {};
+      let processName = '';
+      switch (action) {
+        case 'lock':
+          endpoint = 'lock';
+          break;
+        case 'shutdown':
+          endpoint = 'shutdown';
+          break;
+        case 'kill_chrome':
+          processName = (device.processes || []).find(p => p.name && p.name.toLowerCase().includes('chrome'))?.name || 'chrome';
+          endpoint = 'kill_process';
+          params = { process_name: processName };
+          break;
+        case 'block_chrome':
+          processName = (device.processes || []).find(p => p.name && p.name.toLowerCase().includes('chrome'))?.name || 'chrome';
+          endpoint = 'block_process';
+          params = { process_name: processName };
+          break;
+        case 'kill_telegram':
+          processName = (device.processes || []).find(p => p.name && p.name.toLowerCase().includes('telegram'))?.name || 'telegram';
+          endpoint = 'kill_process';
+          params = { process_name: processName };
+          break;
+        case 'block_telegram':
+          processName = (device.processes || []).find(p => p.name && p.name.toLowerCase().includes('telegram'))?.name || 'telegram';
+          endpoint = 'block_process';
+          params = { process_name: processName };
+          break;
+        case 'kill_discord':
+          processName = (device.processes || []).find(p => p.name && p.name.toLowerCase().includes('discord'))?.name || 'discord';
+          endpoint = 'kill_process';
+          params = { process_name: processName };
+          break;
+        case 'block_discord':
+          processName = (device.processes || []).find(p => p.name && p.name.toLowerCase().includes('discord'))?.name || 'discord';
+          endpoint = 'block_process';
+          params = { process_name: processName };
+          break;
+        case 'show_message': {
+          const message = prompt('Enter message to show on device:');
+          if (message) {
+            endpoint = 'show_message';
+            params = { message };
+          } else {
+            return;
+          }
+          break;
+        }
+        default:
+          return;
+      }
+      console.log('Quick action:', action, 'Device:', device.name, 'Endpoint:', endpoint, 'Params:', params);
+      await onSendCommand(device, endpoint, params);
+      handleNotification('success', `${action.replace('_', ' ')} executed on ${device.name}`, 'success');
+    } catch (err) {
+      console.error('Quick action error:', err);
+      handleNotification('error', `Failed to execute ${action} on ${device.name}`, 'error');
+    }
   };
 
   const onSendCommand = async (device, command, params) => {
     try {
-      await fetch(`/api/devices/${device._id}/command`, {
+      const response = await fetch(`/api/devices/${device._id}/${command}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command, params })
+        body: JSON.stringify(params)
       });
-      setSnackbarMsg(`Command sent: ${command}`);
-      setSnackbarOpen(true);
-    } catch (err) {
-      setSnackbarMsg('Failed to send command');
-      setSnackbarOpen(true);
+      
+      if (response.ok) {
+        handleNotification('success', `${command} executed on ${device.name}`, 'success');
+      } else {
+        handleNotification('error', `Failed to execute ${command} on ${device.name}`, 'error');
+      }
+    } catch {
+      handleNotification('error', `Error executing ${command} on ${device.name}`, 'error');
     }
   };
 
   const onAssignGroup = async (device, group) => {
-    await fetch(`/api/devices/${device._id}/group`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ group })
-    });
-    setSnackbarMsg(`Assigned ${device.name} to group: ${group || 'None'}`);
-    setSnackbarOpen(true);
-    // Optionally, refetch devices
+    try {
+      const response = await fetch(`/api/devices/${device._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ group })
+      });
+      
+      if (response.ok) {
+        handleNotification('success', `Assigned ${device.name} to ${group}`, 'success');
+        // Refresh devices
+        const res = await fetch('/api/devices');
+        const data = await res.json();
+        setDevices(data);
+      }
+    } catch {
+      handleNotification('error', `Failed to assign group to ${device.name}`, 'error');
+    }
   };
 
-  const handleExportDevices = () => {
-    window.open('/api/devices/export', '_blank');
-  };
+
 
   const handleStartScreenSharing = async (sourceDeviceId, targetDeviceIds, shareType) => {
     try {
-      await fetch('/api/devices/screen-sharing/start', {
+      const response = await fetch('/api/screen-sharing/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sourceDeviceId,
-          targetDeviceIds,
-          shareType
-        })
+        body: JSON.stringify({ sourceDeviceId, targetDeviceIds, shareType })
       });
-      setActiveSharing({ sourceDeviceId, targetDeviceIds, shareType });
-      setSnackbarMsg('Screen sharing started successfully!');
-      setSnackbarOpen(true);
-    } catch (err) {
-      setSnackbarMsg('Failed to start screen sharing');
-      setSnackbarOpen(true);
+      
+      if (response.ok) {
+
+        handleNotification('success', 'Screen sharing started!', 'success');
+      }
+    } catch {
+      handleNotification('error', 'Failed to start screen sharing', 'error');
     }
   };
 
   const handleStopScreenSharing = async () => {
     try {
-      await fetch('/api/devices/screen-sharing/stop', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+      const response = await fetch('/api/screen-sharing/stop', {
+        method: 'POST'
       });
-      setActiveSharing(null);
-      setSnackbarMsg('Screen sharing stopped');
-      setSnackbarOpen(true);
-    } catch (err) {
-      setSnackbarMsg('Failed to stop screen sharing');
-      setSnackbarOpen(true);
+      
+      if (response.ok) {
+
+        handleNotification('success', 'Screen sharing stopped!', 'success');
+      }
+    } catch {
+      handleNotification('error', 'Failed to stop screen sharing', 'error');
     }
   };
 
-  const handleStartExamMode = async (examName, deviceIds, settings) => {
-    try {
-      await fetch('/api/devices/exam-mode/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          examName,
-          deviceIds,
-          settings
-        })
-      });
-      setExamModeActive(true);
-      setSnackbarMsg(`Exam mode started: ${examName}`);
-      setSnackbarOpen(true);
-      setExamModeOpen(false);
-    } catch (err) {
-      setSnackbarMsg('Failed to start exam mode');
-      setSnackbarOpen(true);
-    }
-  };
 
-  const handleStopExamMode = async () => {
-    try {
-      await fetch('/api/devices/exam-mode/stop', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      setExamModeActive(false);
-      setSnackbarMsg('Exam mode stopped');
-      setSnackbarOpen(true);
-      setExamModeOpen(false);
-    } catch (err) {
-      setSnackbarMsg('Failed to stop exam mode');
-      setSnackbarOpen(true);
-    }
-  };
+
+  const connectedDevices = devices.filter(d => d.isOnline);
+  const allSelected = selected.length === connectedDevices.length && connectedDevices.length > 0;
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-      <AppBar position="fixed">
-        <Toolbar>
-          <IconButton color="inherit" edge="start" onClick={() => setDrawerOpen(true)} sx={{ mr: 2 }} aria-label="Open navigation menu">
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, fontWeight: 700, letterSpacing: 1 }}>
-            <Avatar sx={{ bgcolor: 'primary.main', width: 32, height: 32, mr: 1 }}><ComputerIcon /></Avatar> LabMonitor
-          </Typography>
-          <FormControlLabel
-            control={<Switch checked={mode === 'dark'} onChange={onModeToggle} inputProps={{ 'aria-label': 'Toggle dark mode' }} />}
-            label={mode === 'dark' ? 'Dark' : 'Light'}
-            sx={{ mr: 2 }}
-          />
-          <FormControlLabel
-            control={
-              <Select
-                value={role}
-                onChange={e => onRoleChange(e.target.value)}
-                size="small"
-                inputProps={{ 'aria-label': 'User role' }}
-                sx={{ color: 'inherit', minWidth: 120 }}
-              >
-                <MenuItem value="admin">Admin</MenuItem>
-                <MenuItem value="assistant">Lab Assistant</MenuItem>
-              </Select>
-            }
-            label="Role"
-            sx={{ mr: 2 }}
-          />
-          {role === 'admin' && (
-            <Button color="inherit" startIcon={<SettingsSuggestIcon />} onClick={() => setAlertsConfigOpen(true)} aria-label="Configure alerts">
-              Alerts Config
-            </Button>
-          )}
-          <Button 
-            color="inherit" 
-            startIcon={<SecurityIcon />} 
-            onClick={() => setExamModeOpen(true)}
-            sx={{ 
-              bgcolor: examModeActive ? 'error.main' : 'transparent',
-              '&:hover': { bgcolor: examModeActive ? 'error.dark' : 'rgba(255,255,255,0.1)' }
-            }}
-            aria-label="Exam Mode"
-          >
-            {examModeActive ? 'Exam Active' : 'Exam Mode'}
-          </Button>
-          <Button color="inherit" startIcon={<ScreenShareIcon />} onClick={() => setScreenSharingOpen(true)} aria-label="Screen Sharing">
-            Screen Share
-          </Button>
-          <Button color="inherit" startIcon={<CampaignIcon />} onClick={() => setBroadcastOpen(true)} aria-label="Broadcast message">
-            Broadcast
-          </Button>
-          <Button color="inherit" startIcon={<NetworkCheckIcon />} onClick={() => setNetworkMonitoringOpen(true)} aria-label="Network Monitoring">
-            Network
-          </Button>
-          <IconButton color="inherit" onClick={e => setAlertCenterAnchorEl(e.currentTarget)}>
-            <NotificationsIcon />
-            {alertLogs.filter(a => !readAlertIds.includes(a._id)).length > 0 && (
-              <Box component="span" sx={{ bgcolor: 'error.main', color: 'white', borderRadius: '50%', px: 1, ml: 0.5, fontSize: 12 }}>{alertLogs.filter(a => !readAlertIds.includes(a._id)).length}</Box>
-            )}
-          </IconButton>
-          <Button color="inherit" startIcon={<LogoutIcon />} onClick={onLogout} sx={{ ml: 2 }} aria-label="Logout">
-            Logout
-          </Button>
-        </Toolbar>
-      </AppBar>
-      <Drawer anchor="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} variant={drawerCollapsed ? 'persistent' : 'temporary'} sx={{ width: drawerCollapsed ? 72 : 240 }}>
-        <Box sx={{ width: drawerCollapsed ? 72 : 240, display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1 }}>
-            <Tooltip title={drawerCollapsed ? 'Expand menu' : 'Collapse menu'} arrow>
-              <IconButton onClick={() => setDrawerCollapsed(c => !c)}>
-                <ChevronLeftIcon sx={{ transform: drawerCollapsed ? 'rotate(180deg)' : 'none' }} />
-              </IconButton>
-            </Tooltip>
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: mode === 'dark' ? 'linear-gradient(135deg, #181c24 0%, #23293a 100%)' : 'background.default', color: 'text.primary', transition: 'background 0.3s' }}>
+      {/* Enhanced Sidebar with dark mode support */}
+      <Box
+        sx={{
+          width: 280,
+          bgcolor: mode === 'dark' ? 'background.paper' : 'white',
+          boxShadow: 3,
+          display: 'flex',
+          flexDirection: 'column',
+          position: 'fixed',
+          height: '100vh',
+          zIndex: 1200,
+          borderRight: '1px solid',
+          borderColor: 'divider',
+          transition: 'background 0.3s',
+        }}
+      >
+        {/* Logo and Header */}
+        <Box sx={{ p: 3, borderBottom: '1px solid', borderColor: 'divider', bgcolor: mode === 'dark' ? 'primary.dark' : 'primary.main', color: 'white' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <ComputerIcon sx={{ fontSize: 32 }} />
+            <Box>
+              <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                LabMonitor
+              </Typography>
+              <Typography variant="body2" sx={{ opacity: 0.8 }}>
+                {role === 'admin' ? 'Administrator' : 'Lab Assistant'}
+              </Typography>
+            </Box>
           </Box>
+        </Box>
+
+        {/* Navigation Menu */}
+        <Box sx={{ flex: 1, p: 2 }}>
           <List>
-            <ListItem button key="Dashboard" onClick={() => navigate('/dashboard')} aria-label="Dashboard">
-              <ListItemIcon><DashboardIcon /></ListItemIcon>
-              <ListItemText primary="Dashboard" />
-            </ListItem>
-            <ListItem button key="Logs" onClick={() => navigate('/dashboard/logs')} aria-label="Logs">
-              <ListItemIcon><ListAltIcon /></ListItemIcon>
-              <ListItemText primary="Logs" />
-            </ListItem>
-            <ListItem button key="Settings" onClick={() => navigate('/dashboard/settings')} aria-label="Settings">
-              <ListItemIcon><SettingsIcon /></ListItemIcon>
-              <ListItemText primary="Settings" />
-            </ListItem>
+            <Tooltip title="Dashboard" arrow>
+              <ListItem 
+                sx={{ 
+                  borderRadius: 2, 
+                  mb: 1, 
+                  bgcolor: location.pathname === '/dashboard' ? (mode === 'dark' ? 'primary.dark' : 'primary.light') : 'transparent',
+                  color: location.pathname === '/dashboard' ? 'white' : 'inherit',
+                  cursor: 'pointer', 
+                  boxShadow: location.pathname === '/dashboard' ? (mode === 'dark' ? 2 : 0) : 0,
+                  '&:hover': { bgcolor: mode === 'dark' ? 'grey.900' : 'grey.100' }
+                }}
+                onClick={() => navigate('/dashboard')}
+              >
+                <ListItemIcon sx={{ color: location.pathname === '/dashboard' ? 'white' : 'inherit' }}>
+                  <DashboardIcon />
+                </ListItemIcon>
+                <ListItemText primary="Dashboard" />
+              </ListItem>
+            </Tooltip>
+            <Tooltip title="Settings" arrow>
+              <ListItem 
+                sx={{ 
+                  borderRadius: 2, 
+                  mb: 1, 
+                  bgcolor: location.pathname === '/dashboard/settings' ? (mode === 'dark' ? 'primary.dark' : 'primary.light') : 'transparent',
+                  color: location.pathname === '/dashboard/settings' ? 'white' : 'inherit',
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: mode === 'dark' ? 'grey.900' : 'grey.100' }
+                }}
+                onClick={() => navigate('/dashboard/settings')}
+              >
+                <ListItemIcon sx={{ color: location.pathname === '/dashboard/settings' ? 'white' : 'inherit' }}>
+                  <SettingsIcon />
+                </ListItemIcon>
+                <ListItemText primary="Settings" />
+              </ListItem>
+            </Tooltip>
+            <Tooltip title="Activity Log" arrow>
+              <ListItem 
+                sx={{ 
+                  borderRadius: 2, 
+                  mb: 1, 
+                  bgcolor: location.pathname === '/dashboard/activity-log' ? (mode === 'dark' ? 'primary.dark' : 'primary.light') : 'transparent',
+                  color: location.pathname === '/dashboard/activity-log' ? 'white' : 'inherit',
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: mode === 'dark' ? 'grey.900' : 'grey.100' }
+                }}
+                onClick={() => navigate('/dashboard/activity-log')}
+              >
+                <ListItemIcon sx={{ color: location.pathname === '/dashboard/activity-log' ? 'white' : 'inherit' }}>
+                  <HistoryIcon />
+                </ListItemIcon>
+                <ListItemText primary="Activity Log" />
+              </ListItem>
+            </Tooltip>
+            <Tooltip title="Reports" arrow>
+              <ListItem 
+                sx={{ 
+                  borderRadius: 2, 
+                  mb: 1, 
+                  bgcolor: location.pathname === '/dashboard/reports' ? (mode === 'dark' ? 'primary.dark' : 'primary.light') : 'transparent',
+                  color: location.pathname === '/dashboard/reports' ? 'white' : 'inherit',
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: mode === 'dark' ? 'grey.900' : 'grey.100' }
+                }}
+                onClick={() => navigate('/dashboard/reports')}
+              >
+                <ListItemIcon sx={{ color: location.pathname === '/dashboard/reports' ? 'white' : 'inherit' }}>
+                  <AssessmentIcon />
+                </ListItemIcon>
+                <ListItemText primary="Reports" />
+              </ListItem>
+            </Tooltip>
           </List>
         </Box>
-      </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, p: 3, mt: 8, display: 'flex', gap: 3 }}>
-        {/* Bulk actions bar, only for admin */}
-        {role === 'admin' && (
-          <Box sx={{ position: 'fixed', top: 80, left: 320, zIndex: 10, bgcolor: 'background.paper', p: 2, borderRadius: 2, boxShadow: 3, display: selected.length > 0 ? 'flex' : 'none', gap: 2, alignItems: 'center' }}>
-            <Typography variant="subtitle1">Bulk Actions:</Typography>
-            <Button variant="contained" color="primary" onClick={handleBulkLock} aria-label="Lock selected PCs">Lock</Button>
-            <Button variant="contained" color="warning" onClick={handleBulkBlock} aria-label="Block site on selected PCs">Block Site</Button>
-            <Button variant="contained" color="secondary" onClick={handleBulkBroadcast} aria-label="Broadcast message to selected PCs">Broadcast</Button>
-            <Button onClick={() => setSelected([])} aria-label="Clear selected PCs">Clear</Button>
+
+        {/* User Profile Section */}
+        <Box sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider', bgcolor: mode === 'dark' ? 'grey.900' : 'grey.50' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Avatar sx={{ bgcolor: 'primary.main' }}><PersonIcon /></Avatar>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{role === 'admin' ? 'Admin User' : 'Lab Assistant'}</Typography>
+              <Typography variant="caption" color="text.secondary">{role === 'admin' ? 'Full Access' : 'Limited Access'}</Typography>
+            </Box>
+          </Box>
+          <Button fullWidth variant="outlined" onClick={onLogout} startIcon={<LogoutIcon />} sx={{ borderRadius: 2 }}>Logout</Button>
+        </Box>
+      </Box>
+
+      {/* Main Content Area */}
+      <Box sx={{ flex: 1, ml: '280px', display: 'flex', flexDirection: 'column', bgcolor: 'background.default', minHeight: '100vh', transition: 'background 0.3s' }}>
+        {/* Enhanced Top Bar with Dark Mode Toggle */}
+        <Box sx={{ bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider', p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: 1, transition: 'background 0.3s' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <Typography variant="h4" sx={{ fontWeight: 700, color: 'primary.main' }}>Lab Monitoring Dashboard</Typography>
+            {/* Mode Toggle */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <IconButton sx={{ ml: 1 }} onClick={onModeToggle} color="inherit">
+                {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
+              </IconButton>
+              <Typography variant="body2" color="text.secondary">{mode === 'dark' ? 'Dark Mode' : 'Light Mode'}</Typography>
+            </Box>
+          </Box>
+          {/* Quick Actions */}
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={loadingDevices ? <CircularProgress size={16} color="inherit" /> : <RefreshIcon />}
+              onClick={handleRefresh}
+              disabled={loadingDevices}
+              sx={{ borderRadius: 2 }}
+            >
+              {loadingDevices ? 'Refreshing...' : 'Refresh'}
+            </Button>
+            <Typography variant="caption" color="text.secondary" sx={{ ml: 1, alignSelf: 'center' }}>
+              Auto-refresh every 5s
+            </Typography>
+            <Button
+              variant="outlined"
+              color="primary"
+              startIcon={<DownloadIcon />}
+              onClick={generateReport}
+              sx={{ borderRadius: 2 }}
+            >
+              Export Report
+            </Button>
+          </Box>
+        </Box>
+
+        {/* Enhanced System Overview */}
+        <Box sx={{ p: 3, bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider', transition: 'background 0.3s' }}>
+          <Typography variant="h6" sx={{ mb: 3, fontWeight: 600, color: 'primary.main' }}>
+            📊 System Overview
+          </Typography>
+          <Grid container spacing={3}>
+            <Grid item xs={12} sm={6} md={3}>
+              <Card sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+                <CardContent sx={{ textAlign: 'center', p: 3 }}>
+                  <ComputerIcon sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.totalDevices}</Typography>
+                  <Typography variant="body2">Total Devices</Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Card sx={{ bgcolor: 'success.main', color: 'success.contrastText', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+                <CardContent sx={{ textAlign: 'center', p: 3 }}>
+                  <CheckCircleIcon sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.onlineDevices}</Typography>
+                  <Typography variant="body2">Online Devices</Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Card sx={{ bgcolor: systemStats.averageCPU > 80 ? 'error.main' : 'warning.main', color: 'background.paper', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+                <CardContent sx={{ textAlign: 'center', p: 3 }}>
+                  <SpeedIcon sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.averageCPU}%</Typography>
+                  <Typography variant="body2">Avg CPU Usage</Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Card sx={{ bgcolor: systemStats.averageMemory > 80 ? 'error.main' : 'info.main', color: 'background.paper', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+                <CardContent sx={{ textAlign: 'center', p: 3 }}>
+                  <DataUsageIcon sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.averageMemory}%</Typography>
+                  <Typography variant="body2">Avg Memory Usage</Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+          </Grid>
+        </Box>
+
+        {/* Exam Mode Toggle Section */}
+        <Box sx={{ p: 3, bgcolor: examModeEnabled ? 'error.dark' : 'success.dark', borderBottom: '1px solid', borderColor: 'divider', transition: 'background 0.3s' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <SchoolIcon sx={{ fontSize: 32, color: 'background.paper' }} />
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 600, color: 'background.paper' }}>{examModeEnabled ? '🔒 EXAM MODE ACTIVE' : '✅ Normal Mode'}</Typography>
+                <Typography variant="body2" color="background.paper">
+                  {examModeEnabled ? 'All devices are locked down with exam restrictions' : 'Devices are running normally without restrictions'}
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Typography variant="body2" color="background.paper">{examModeEnabled ? 'Disable Exam Mode' : 'Enable Exam Mode'}</Typography>
+              <Switch checked={examModeEnabled} onChange={(e) => toggleExamMode(e.target.checked)} disabled={examModeLoading} color="error" sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: 'error.main' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { backgroundColor: 'error.main' } }} />
+              {examModeLoading && (<CircularProgress size={20} color="error" />)}
+            </Box>
+          </Box>
+          {examModeEnabled && (
+            <Alert severity="warning" sx={{ mt: 2, bgcolor: 'error.light', color: 'background.paper' }}>
+              <AlertTitle>Exam Mode Active</AlertTitle>
+              The following restrictions are currently applied to all devices:
+              <ul style={{ margin: '8px 0', paddingLeft: '20px' }}>
+                <li>Internet access blocked</li>
+                <li>USB devices blocked</li>
+                <li>Printing disabled</li>
+                <li>Task Manager disabled</li>
+                <li>Alt+Tab switching disabled</li>
+                <li>User logout prevented</li>
+                <li>Screenshots prevented</li>
+                <li>Right-click context menu disabled</li>
+              </ul>
+            </Alert>
+          )}
+        </Box>
+
+        {/* Enhanced Quick Actions Panel */}
+        <Box sx={{ p: 3, bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider', transition: 'background 0.3s' }}>
+          <Typography variant="h6" sx={{ mb: 3, fontWeight: 600, color: 'primary.main' }}>
+            ⚡ Quick Actions
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="error" startIcon={<DeleteIcon />} onClick={() => bulkKillProcess('chrome')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Kill Chrome (All)</Button>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="warning" startIcon={<BlockIcon />} onClick={() => bulkBlockProcess('chrome')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Block Chrome (All)</Button>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="error" startIcon={<DeleteIcon />} onClick={() => bulkKillProcess('telegram')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Kill Telegram (All)</Button>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="warning" startIcon={<BlockIcon />} onClick={() => bulkBlockProcess('telegram')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Block Telegram (All)</Button>
+            </Grid>
+          </Grid>
+        </Box>
+
+        {/* Enhanced Notifications */}
+        {notifications.length > 0 && (
+          <Box sx={{ p: 2, bgcolor: 'white', borderBottom: '1px solid #e0e0e0' }}>
+            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: 'primary.main' }}>
+              🔔 Recent Notifications
+            </Typography>
+            
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+              {notifications.map(notification => (
+                <Chip
+                  key={notification.id}
+                  label={notification.message}
+                  color={notification.severity}
+                  variant="outlined"
+                  icon={notification.severity === 'success' ? <CheckCircleIcon /> : 
+                        notification.severity === 'error' ? <ErrorIcon /> :
+                        notification.severity === 'warning' ? <WarningIcon /> : <InfoIcon />}
+                  sx={{ borderRadius: 2 }}
+                />
+              ))}
+            </Box>
           </Box>
         )}
-        <Routes>
-          <Route path="/" element={<DashboardMain devices={devices} onDeviceClick={d => setSelectedDevice(devices.find(dev => dev._id === d._id))} onLock={handleLock} onBlock={handleBlock} selected={selected} onSelect={handleSelect} onSelectAll={handleSelectAll} allSelected={allSelected} labFilter={labFilter} setLabFilter={setLabFilter} search={search} setSearch={setSearch} groupFilter={groupFilter} setGroupFilter={setGroupFilter} onAssignGroup={onAssignGroup} />} />
-          <Route path="logs" element={<LogsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-        </Routes>
-        {/* Alerts Panel */}
-        <Paper sx={{ flex: 1, p: 2, bgcolor: '#fff7f7', minWidth: 280, maxHeight: 600, overflow: 'auto', borderRadius: 2 }} elevation={4} aria-label="Alerts panel">
-          <Typography variant="h6" color="error" sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-            <WarningIcon sx={{ mr: 1 }} /> Alerts
-          </Typography>
-          <Divider sx={{ mb: 1 }} />
-          <MuiList aria-label="Alerts list">
-            {devices.filter(d => d.isOnline).map(device => (
-              <MuiListItem key={device._id} aria-label={`Alert for ${device.name}`}>
-                <MuiListItemText
-                  primary={<span><b>{device.name}</b>: {device.lastAlertMessage || 'No recent alerts.'}</span>}
-                  secondary={`Last seen: ${friendlyTimeAgo(device.lastSeen)}`}
+
+
+
+        {/* Main Dashboard Content */}
+        <Box sx={{ flex: 1, p: 3 }}>
+          <Routes>
+            <Route path="/" element={
+              loadingDevices ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
+                  <CircularProgress size={60} color="primary" />
+                </Box>
+              ) : deviceError ? (
+                <Box sx={{ textAlign: 'center', mt: 8, color: 'error.main' }}>
+                  <ErrorIcon sx={{ fontSize: 48, mb: 2 }} />
+                  <Typography variant="h6">{deviceError}</Typography>
+                </Box>
+              ) : (
+                <DashboardMain
+                  devices={devices}
+                  onDeviceClick={setSelectedDevice}
+                  onLock={handleLock}
+                  onBlock={handleBlock}
+                  selected={selected}
+                  onSelect={handleSelect}
+                  onSelectAll={handleSelectAll}
+                  allSelected={allSelected}
+                  labFilter={labFilter}
+                  setLabFilter={setLabFilter}
+                  search={search}
+                  setSearch={setSearch}
+                  groupFilter={groupFilter}
+                  setGroupFilter={setGroupFilter}
+                  onAssignGroup={onAssignGroup}
+                  onQuickAction={handleDeviceQuickAction}
                 />
-              </MuiListItem>
-            ))}
-          </MuiList>
-        </Paper>
-        <DeviceDetailsModal open={!!selectedDevice} onClose={() => setSelectedDevice(null)} device={selectedDevice} onLock={handleLock} onBlock={handleBlock} onUpdateBlocklist={handleUpdateBlocklist} onUpdateProcList={handleUpdateProcList} onSendCommand={onSendCommand} />
-        <BroadcastMessageModal open={broadcastOpen} onClose={() => setBroadcastOpen(false)} onSend={handleBroadcastSend} />
-        <Dialog open={!!confirmAction} onClose={() => setConfirmAction(null)}>
-          <DialogTitle>Confirm {confirmAction === 'lock' ? 'Lock' : 'Shutdown'}</DialogTitle>
-          <DialogContent>
-            <Typography>Are you sure you want to {confirmAction} {confirmDevice?.name}?</Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setConfirmAction(null)}>Cancel</Button>
-            <Button variant="contained" color={confirmAction === 'shutdown' ? 'error' : 'primary'} onClick={() => { onSendCommand(confirmDevice, confirmAction); setConfirmAction(null); }}>Yes, {confirmAction}</Button>
-          </DialogActions>
-        </Dialog>
-        <Snackbar open={snackbarOpen} autoHideDuration={6000} onClose={() => setSnackbarOpen(false)}>
-          <Alert onClose={() => setSnackbarOpen(false)} severity="warning" icon={<WarningAmberIcon />} sx={{ width: '100%', fontWeight: 700, fontSize: 16 }}>
-            {snackbarMsg}
-          </Alert>
-        </Snackbar>
-        <AlertsConfigModal open={alertsConfigOpen} onClose={() => setAlertsConfigOpen(false)} alertSettings={alertSettings} onSave={setAlertSettings} />
-        <Popover
-          open={!!activityAnchorEl}
-          anchorEl={activityAnchorEl}
-          onClose={() => { setActivityAnchorEl(null); setActivityLogs([]); setActivityDevice(null); }}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          PaperProps={{ sx: { minWidth: 340, maxWidth: 400 } }}
-        >
-          <Box sx={{ p: 2 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>Activity for {activityDevice?.name}</Typography>
-            <List dense sx={{ maxHeight: 300, overflow: 'auto' }}>
-              {activityLogs.length === 0 ? (
-                <ListItem><ListItemText primary="No recent activity." /></ListItem>
-              ) : (
-                activityLogs.map(log => (
-                  <ListItem key={log._id} sx={log.type === 'alert' ? { bgcolor: '#fff3e0' } : {}}>
-                    <ListItemText
-                      primary={<>
-                        <b>{log.type.charAt(0).toUpperCase() + log.type.slice(1)}</b>: {log.message}
-                      </>}
-                      secondary={new Date(log.timestamp).toLocaleString()}
-                    />
-                  </ListItem>
-                ))
-              )}
-            </List>
-          </Box>
-        </Popover>
-        <Popover
-          open={!!alertCenterAnchorEl}
-          anchorEl={alertCenterAnchorEl}
-          onClose={() => setAlertCenterAnchorEl(null)}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-          PaperProps={{ sx: { minWidth: 340, maxWidth: 400 } }}
-        >
-          <Box sx={{ p: 2 }}>
-            <Typography variant="h6" sx={{ mb: 1 }}>Alert Center</Typography>
-            <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
-              <FormControl size="small" sx={{ minWidth: 120 }}>
-                <InputLabel>Device</InputLabel>
-                <Select value={alertDeviceFilter} label="Device" onChange={e => setAlertDeviceFilter(e.target.value)}>
-                  <MenuItem value="">All</MenuItem>
-                  {Array.from(new Set(alertLogs.map(a => a.deviceId?._id || a.pc))).map(id => {
-                    const alert = alertLogs.find(a => (a.deviceId?._id || a.pc) === id);
-                    return <MenuItem key={id} value={id}>{alert?.deviceId?.name || alert?.pc || id}</MenuItem>;
-                  })}
-                </Select>
-              </FormControl>
-              <TextField
-                size="small"
-                placeholder="Search alerts..."
-                value={alertSearch}
-                onChange={e => setAlertSearch(e.target.value)}
-                sx={{ flex: 1 }}
-              />
-            </Box>
-            <List dense sx={{ maxHeight: 300, overflow: 'auto' }}>
-              {alertLogs.filter(alert =>
-                (!alertDeviceFilter || (alert.deviceId?._id || alert.pc) === alertDeviceFilter) &&
-                (!alertSearch || alert.message.toLowerCase().includes(alertSearch.toLowerCase()))
-              ).length === 0 ? (
-                <ListItem><ListItemText primary="No alerts." /></ListItem>
-              ) : (
-                alertLogs.filter(alert =>
-                  (!alertDeviceFilter || (alert.deviceId?._id || alert.pc) === alertDeviceFilter) &&
-                  (!alertSearch || alert.message.toLowerCase().includes(alertSearch.toLowerCase()))
-                ).map(alert => (
-                  <ListItem key={alert._id} sx={readAlertIds.includes(alert._id) ? { opacity: 0.5 } : { bgcolor: '#fff3e0' }}>
-                    <ListItemText
-                      primary={<>
-                        <b>{alert.deviceId?.name || alert.pc || ''}</b>: {alert.message}
-                      </>}
-                      secondary={new Date(alert.timestamp).toLocaleString()}
-                    />
-                    {!readAlertIds.includes(alert._id) && (
-                      <Button size="small" onClick={() => setReadAlertIds(ids => [...ids, alert._id])}>Mark as read</Button>
-                    )}
-                  </ListItem>
-                ))
-              )}
-            </List>
-          </Box>
-        </Popover>
-        <ScreenSharingModal
-          open={screenSharingOpen}
-          onClose={() => setScreenSharingOpen(false)}
-          devices={devices}
-          onStartSharing={handleStartScreenSharing}
-          onStopSharing={handleStopScreenSharing}
-        />
-        <ExamModeModal
-          open={examModeOpen}
-          onClose={() => setExamModeOpen(false)}
-          devices={devices}
-          onStartExam={handleStartExamMode}
-          onStopExam={handleStopExamMode}
-          examActive={examModeActive}
-        />
-        <NetworkMonitoringModal
-          open={networkMonitoringOpen}
-          onClose={() => setNetworkMonitoringOpen(false)}
-          devices={devices}
-        />
+              )
+            } />
+            <Route path="/activity-log" element={<LogsPage />} />
+            <Route path="/settings" element={<div>Settings Page - Coming Soon</div>} />
+            <Route path="/reports" element={<div>Reports Page - Coming Soon</div>} />
+          </Routes>
+        </Box>
       </Box>
+
+      {/* Enhanced Modals */}
+      {selectedDevice && (
+        <DeviceDetailsModal
+          open={!!selectedDevice}
+          onClose={() => setSelectedDevice(null)}
+          device={selectedDevice}
+          onLock={handleLock}
+          onBlock={handleBlock}
+          onUpdateBlocklist={handleUpdateBlocklist}
+          onUpdateProcList={handleUpdateProcList}
+          onSendCommand={onSendCommand}
+        />
+      )}
+
+      <BroadcastMessageModal
+        open={showBroadcastModal}
+        onClose={() => setShowBroadcastModal(false)}
+        onSend={handleBroadcastSend}
+      />
+
+      <ScreenSharingModal
+        open={showScreenSharingModal}
+        onClose={() => setShowScreenSharingModal(false)}
+        devices={devices.filter(d => d.isOnline)}
+        onStartSharing={handleStartScreenSharing}
+        onStopSharing={handleStopScreenSharing}
+      />
+
+
+
+      <NetworkMonitoringModal
+        open={showNetworkModal}
+        onClose={() => setShowNetworkModal(false)}
+        devices={devices.filter(d => d.isOnline)}
+      />
     </Box>
   );
 }
