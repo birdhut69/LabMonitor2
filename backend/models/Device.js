@@ -5,15 +5,26 @@ const deviceSchema = new mongoose.Schema({
   ip: { type: String, required: true },
   lab: { type: String, required: true },
   status: { type: String, default: 'Off' },
+  isOnline: { type: Boolean, default: false },
   lastSeen: { type: Date, default: Date.now },
+  firstSeen: { type: Date, default: Date.now },
+  uptime: { type: Number, default: 0 }, // in seconds
   cpu: { type: Number },
   memory: { type: Number },
+  diskUsage: { type: Number }, // percentage
+  networkStats: {
+    bytesSent: { type: Number, default: 0 },
+    bytesReceived: { type: Number, default: 0 },
+    packetsSent: { type: Number, default: 0 },
+    packetsReceived: { type: Number, default: 0 }
+  },
   // Update processes to be an array of objects
   processes: [{
     name: String,
     pid: Number,
     cpu: Number,
-    memory: Number
+    memory: Number,
+    status: String
   }],
   group: { type: String, default: '' },
   

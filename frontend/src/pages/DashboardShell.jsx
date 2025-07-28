@@ -26,6 +26,8 @@ import TimelineContent from '@mui/lab/TimelineContent';
 import TimelineDot from '@mui/lab/TimelineDot';
 import { Routes, Route } from 'react-router-dom';
 import LogsPage from './LogsPage';
+import RecentDevicesModal from './RecentDevicesModal';
+import ReportExportModal from '../components/ReportExportModal';
 
 import MessageIcon from '@mui/icons-material/Message';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
@@ -45,6 +47,8 @@ import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import NotificationsOffIcon from '@mui/icons-material/NotificationsOff';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import DownloadIcon from '@mui/icons-material/Download';
+import RecentIcon from '@mui/icons-material/AccessTime';
+import OfflineIcon from '@mui/icons-material/WifiOff';
 import UploadIcon from '@mui/icons-material/Upload';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import ReportIcon from '@mui/icons-material/Report';
@@ -1223,6 +1227,8 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
   const [showScreenSharingModal, setShowScreenSharingModal] = useState(false);
 
   const [showNetworkModal, setShowNetworkModal] = useState(false);
+  const [showRecentDevicesModal, setShowRecentDevicesModal] = useState(false);
+  const [showReportExportModal, setShowReportExportModal] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [systemStats, setSystemStats] = useState({
     totalDevices: 0,
@@ -1302,15 +1308,20 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
     const total = devices.length;
     const online = devices.filter(d => d.isOnline).length;
     const offline = total - online;
-    const avgCPU = total > 0 ? devices.reduce((sum, d) => sum + (d.cpu || 0), 0) / total : 0;
-    const avgMemory = total > 0 ? devices.reduce((sum, d) => sum + (d.memory || 0), 0) / total : 0;
+    
+    // Calculate averages only for online devices
+    const onlineDevices = devices.filter(d => d.isOnline);
+    const avgCPU = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.cpu || 0), 0) / onlineDevices.length : 0;
+    const avgMemory = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.memory || 0), 0) / onlineDevices.length : 0;
+    const avgDiskUsage = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.diskUsage || 0), 0) / onlineDevices.length : 0;
     
     setSystemStats({
       totalDevices: total,
       onlineDevices: online,
       offlineDevices: offline,
       averageCPU: Math.round(avgCPU),
-      averageMemory: Math.round(avgMemory)
+      averageMemory: Math.round(avgMemory),
+      averageDiskUsage: Math.round(avgDiskUsage)
     });
   };
 
@@ -1318,23 +1329,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
 
   // Generate comprehensive report
   const generateReport = async () => {
-    try {
-      const response = await fetch('/api/devices/report');
-      const report = await response.json();
-      
-      // Create downloadable report
-      const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `labmonitor_report_${new Date().toISOString().split('T')[0]}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      
-      handleNotification('success', 'Report generated successfully!', 'success');
-    } catch {
-      handleNotification('error', 'Failed to generate report', 'error');
-    }
+    setShowReportExportModal(true);
   };
 
   // Bulk process operations
@@ -1865,6 +1860,15 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
             <Button
               variant="outlined"
               color="primary"
+              startIcon={<RecentIcon />}
+              onClick={() => setShowRecentDevicesModal(true)}
+              sx={{ borderRadius: 2 }}
+            >
+              Device Status
+            </Button>
+            <Button
+              variant="outlined"
+              color="primary"
               startIcon={<DownloadIcon />}
               onClick={generateReport}
               sx={{ borderRadius: 2 }}
@@ -1876,25 +1880,70 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
 
         {/* Enhanced System Overview */}
         <Box sx={{ p: 3, bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider', transition: 'background 0.3s' }}>
-          <Typography variant="h6" sx={{ mb: 3, fontWeight: 600, color: 'primary.main' }}>
-            📊 System Overview
-          </Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: 'primary.main' }}>
+              📊 System Overview
+            </Typography>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<RecentIcon />}
+              onClick={() => setShowRecentDevicesModal(true)}
+              sx={{ borderRadius: 2 }}
+            >
+              View All Devices
+            </Button>
+          </Box>
           <Grid container spacing={3}>
             <Grid item xs={12} sm={6} md={3}>
-              <Card sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+              <Card 
+                sx={{ 
+                  bgcolor: 'primary.main', 
+                  color: 'primary.contrastText', 
+                  borderRadius: 4, 
+                  boxShadow: 6, 
+                  transition: 'background 0.3s',
+                  cursor: 'pointer',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    boxShadow: 8
+                  }
+                }}
+                onClick={() => setShowRecentDevicesModal(true)}
+              >
                 <CardContent sx={{ textAlign: 'center', p: 3 }}>
                   <ComputerIcon sx={{ fontSize: 40, mb: 1 }} />
                   <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.totalDevices}</Typography>
                   <Typography variant="body2">Total Devices</Typography>
+                  <Typography variant="caption" sx={{ opacity: 0.8, mt: 1, display: 'block' }}>
+                    Click to view details
+                  </Typography>
                 </CardContent>
               </Card>
             </Grid>
             <Grid item xs={12} sm={6} md={3}>
-              <Card sx={{ bgcolor: 'success.main', color: 'success.contrastText', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+              <Card 
+                sx={{ 
+                  bgcolor: 'success.main', 
+                  color: 'success.contrastText', 
+                  borderRadius: 4, 
+                  boxShadow: 6, 
+                  transition: 'background 0.3s',
+                  cursor: 'pointer',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    boxShadow: 8
+                  }
+                }}
+                onClick={() => setShowRecentDevicesModal(true)}
+              >
                 <CardContent sx={{ textAlign: 'center', p: 3 }}>
                   <CheckCircleIcon sx={{ fontSize: 40, mb: 1 }} />
                   <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.onlineDevices}</Typography>
                   <Typography variant="body2">Online Devices</Typography>
+                  <Typography variant="caption" sx={{ opacity: 0.8, mt: 1, display: 'block' }}>
+                    Click to view details
+                  </Typography>
                 </CardContent>
               </Card>
             </Grid>
@@ -1913,6 +1962,41 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
                   <DataUsageIcon sx={{ fontSize: 40, mb: 1 }} />
                   <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.averageMemory}%</Typography>
                   <Typography variant="body2">Avg Memory Usage</Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Card sx={{ bgcolor: systemStats.averageCPU > 80 ? 'error.main' : 'warning.main', color: 'background.paper', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+                <CardContent sx={{ textAlign: 'center', p: 3 }}>
+                  <SpeedIcon sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.averageCPU}%</Typography>
+                  <Typography variant="body2">Avg CPU Usage</Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid item xs={12} sm={6} md={3}>
+              <Card 
+                sx={{ 
+                  bgcolor: systemStats.offlineDevices > 0 ? 'error.main' : 'success.main', 
+                  color: 'background.paper', 
+                  borderRadius: 4, 
+                  boxShadow: 6, 
+                  transition: 'background 0.3s',
+                  cursor: 'pointer',
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    boxShadow: 8
+                  }
+                }}
+                onClick={() => setShowRecentDevicesModal(true)}
+              >
+                <CardContent sx={{ textAlign: 'center', p: 3 }}>
+                  <OfflineIcon sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.offlineDevices}</Typography>
+                  <Typography variant="body2">Offline Devices</Typography>
+                  <Typography variant="caption" sx={{ opacity: 0.8, mt: 1, display: 'block' }}>
+                    Click to view details
+                  </Typography>
                 </CardContent>
               </Card>
             </Grid>
@@ -2077,6 +2161,18 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
         open={showNetworkModal}
         onClose={() => setShowNetworkModal(false)}
         devices={devices.filter(d => d.isOnline)}
+      />
+
+      <RecentDevicesModal
+        open={showRecentDevicesModal}
+        onClose={() => setShowRecentDevicesModal(false)}
+        devices={devices}
+      />
+
+      <ReportExportModal
+        open={showReportExportModal}
+        onClose={() => setShowReportExportModal(false)}
+        onNotification={handleNotification}
       />
     </Box>
   );

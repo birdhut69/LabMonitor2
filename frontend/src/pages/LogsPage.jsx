@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Typography, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Select, MenuItem, Button, FormControl, InputLabel, Stack, TextField, Snackbar, Alert, IconButton } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import DownloadIcon from '@mui/icons-material/Download';
 
 function friendlyTimeAgo(dateString) {
   if (!dateString) return 'never';
@@ -65,16 +66,26 @@ function LogsPage() {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Typography variant="h4" sx={{ fontWeight: 700 }}>Activity Logs</Typography>
-        <IconButton 
-          onClick={() => {
-            setPcFilter('');
-            setTypeFilter('');
-            setSearch('');
-          }}
-          sx={{ bgcolor: 'primary.main', color: 'white', '&:hover': { bgcolor: 'primary.dark' } }}
-        >
-          <RefreshIcon />
-        </IconButton>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button
+            variant="outlined"
+            startIcon={<DownloadIcon />}
+            onClick={handleExport}
+            size="small"
+          >
+            Export Logs
+          </Button>
+          <IconButton 
+            onClick={() => {
+              setPcFilter('');
+              setTypeFilter('');
+              setSearch('');
+            }}
+            sx={{ bgcolor: 'primary.main', color: 'white', '&:hover': { bgcolor: 'primary.dark' } }}
+          >
+            <RefreshIcon />
+          </IconButton>
+        </Box>
       </Box>
       <Paper sx={{ p: 2, mb: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

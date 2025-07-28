@@ -195,7 +195,7 @@ def get_local_ip():
             return '127.0.0.1'
 
 def get_status():
-    """Get current system status"""
+    """Get current system status with enhanced metrics"""
     try:
         # CPU usage
         cpu_val = psutil.cpu_percent(interval=1)
@@ -206,9 +206,44 @@ def get_status():
         memory = psutil.virtual_memory()
         memory_val = memory.percent if memory else 0
         
-        # Running processes
+        # Disk usage
+        disk_usage = 0
+        try:
+            # Try different disk paths for different OS
+            disk_paths = ['/', 'C:\\', '/System/Volumes/Data']
+            for path in disk_paths:
+                try:
+                    disk = psutil.disk_usage(path)
+                    disk_usage = round((disk.used / disk.total) * 100, 1)
+                    break
+                except:
+                    continue
+        except:
+            pass
+        
+        # Network statistics
+        network_stats = {'bytesSent': 0, 'bytesReceived': 0, 'packetsSent': 0, 'packetsReceived': 0}
+        try:
+            net_io = psutil.net_io_counters()
+            network_stats = {
+                'bytesSent': net_io.bytes_sent,
+                'bytesReceived': net_io.bytes_recv,
+                'packetsSent': net_io.packets_sent,
+                'packetsReceived': net_io.packets_recv
+            }
+        except:
+            pass
+        
+        # System uptime
+        uptime = 0
+        try:
+            uptime = int(time.time() - psutil.boot_time())
+        except:
+            pass
+        
+        # Running processes with enhanced info
         processes = []
-        for proc in psutil.process_iter(['pid', 'name', 'cpu_percent', 'memory_percent']):
+        for proc in psutil.process_iter(['pid', 'name', 'cpu_percent', 'memory_percent', 'status']):
             try:
                 proc_info = proc.info
                 if proc_info['name']:
@@ -216,7 +251,8 @@ def get_status():
                         'name': proc_info['name'],
                         'pid': proc_info['pid'],
                         'cpu': proc_info['cpu_percent'] or 0,
-                        'memory': proc_info['memory_percent'] or 0
+                        'memory': proc_info['memory_percent'] or 0,
+                        'status': proc_info.get('status', 'unknown')
                     })
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
@@ -225,6 +261,9 @@ def get_status():
             'status': 'On',
             'cpu': cpu_val,
             'memory': memory_val,
+            'diskUsage': disk_usage,
+            'networkStats': network_stats,
+            'uptime': uptime,
             'processes': processes[:50]  # Limit to 50 processes
         }
     except Exception as e:
@@ -233,6 +272,9 @@ def get_status():
             'status': 'Off',
             'cpu': 0,
             'memory': 0,
+            'diskUsage': 0,
+            'networkStats': {'bytesSent': 0, 'bytesReceived': 0, 'packetsSent': 0, 'packetsReceived': 0},
+            'uptime': 0,
             'processes': []
         }
 
@@ -296,7 +338,7 @@ def register_device():
     return False
 
 def update_status():
-    """Update device status with retry logic"""
+    """Update device status with enhanced metrics and retry logic"""
     global device_id
     
     if not device_id:
@@ -308,6 +350,10 @@ def update_status():
     for attempt in range(max_retries):
         try:
             status = get_status()
+            
+            # Add timestamp for better tracking
+            status['lastSeen'] = datetime.now().isoformat()
+            
             response = requests.put(
                 f"{backend_url}/devices/{device_id}",
                 json=status,
@@ -315,6 +361,7 @@ def update_status():
             )
             
             if response.status_code == 200:
+                pretty_log('SUCCESS', f'Status updated: CPU {status.get("cpu", 0)}%, Memory {status.get("memory", 0)}%, Disk {status.get("diskUsage", 0)}%')
                 return True
             else:
                 pretty_log('ERROR', f'Status update failed: {response.status_code}')

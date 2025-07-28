@@ -32,16 +32,38 @@ router.post('/', async (req, res) => {
   }
 });
 
-// GET /api/devices - List all devices with isOnline field
+// GET /api/devices - List all devices with enhanced status tracking
 router.get('/', async (req, res) => {
-  const devices = await Device.find();
-  const now = Date.now();
-  const ONLINE_THRESHOLD = 30 * 1000; // 30 seconds
-  const devicesWithOnline = devices.map(d => ({
-    ...d.toObject(),
-    isOnline: (now - new Date(d.lastSeen).getTime()) < ONLINE_THRESHOLD
-  }));
-  res.json(devicesWithOnline);
+  try {
+    const devices = await Device.find().sort({ lastSeen: -1 });
+    const now = Date.now();
+    const ONLINE_THRESHOLD = 30 * 1000; // 30 seconds
+    
+    const devicesWithEnhancedStatus = devices.map(d => {
+      const deviceObj = d.toObject();
+      const timeSinceLastSeen = now - new Date(d.lastSeen).getTime();
+      const isOnline = timeSinceLastSeen < ONLINE_THRESHOLD;
+      
+      // Calculate uptime if device is online
+      let uptime = deviceObj.uptime || 0;
+      if (isOnline && d.firstSeen) {
+        uptime = Math.floor((now - new Date(d.firstSeen).getTime()) / 1000);
+      }
+      
+      return {
+        ...deviceObj,
+        isOnline,
+        uptime,
+        timeSinceLastSeen,
+        statusText: isOnline ? 'Online' : timeSinceLastSeen < 60000 ? 'Recently Offline' : 'Offline'
+      };
+    });
+    
+    res.json(devicesWithEnhancedStatus);
+  } catch (error) {
+    console.error('Error fetching devices:', error);
+    res.status(500).json({ error: 'Failed to fetch devices' });
+  }
 });
 
 // GET /api/devices/:id/logs - Get device history
@@ -52,22 +74,50 @@ router.get('/:id/logs', async (req, res) => {
 
 
 
-// POST /api/devices/:id/status - Update device status (on/off) and metrics
+// POST /api/devices/:id/status - Update device status with enhanced tracking
 router.post('/:id/status', async (req, res) => {
-  const { status, cpu, memory, processes } = req.body;
-  const update = { lastSeen: new Date() };
-  if (status) update.status = status;
-  if (cpu !== undefined) update.cpu = cpu;
-  if (memory !== undefined) update.memory = memory;
-  if (processes !== undefined) update.processes = processes;
-  const device = await Device.findByIdAndUpdate(
-    req.params.id,
-    update,
-    { new: true }
-  );
-  if (!device) return res.status(404).json({ error: 'Device not found' });
-  await Log.create({ deviceId: device._id, type: 'status', message: `Status update: ${JSON.stringify(req.body)}` });
-  res.json(device);
+  try {
+    const { status, cpu, memory, processes, diskUsage, networkStats, uptime } = req.body;
+    const now = new Date();
+    const update = { 
+      lastSeen: now,
+      isOnline: true
+    };
+    
+    if (status) update.status = status;
+    if (cpu !== undefined) update.cpu = cpu;
+    if (memory !== undefined) update.memory = memory;
+    if (diskUsage !== undefined) update.diskUsage = diskUsage;
+    if (networkStats !== undefined) update.networkStats = networkStats;
+    if (uptime !== undefined) update.uptime = uptime;
+    if (processes !== undefined) update.processes = processes;
+    
+    // Set firstSeen if not already set
+    const device = await Device.findById(req.params.id);
+    if (device && !device.firstSeen) {
+      update.firstSeen = now;
+    }
+    
+    const updatedDevice = await Device.findByIdAndUpdate(
+      req.params.id,
+      update,
+      { new: true }
+    );
+    
+    if (!updatedDevice) return res.status(404).json({ error: 'Device not found' });
+    
+    await Log.create({ 
+      deviceId: updatedDevice._id, 
+      type: 'status', 
+      message: `Status update: CPU ${cpu || 'N/A'}%, Memory ${memory || 'N/A'}%, Processes ${processes ? processes.length : 0}`,
+      details: { cpu, memory, diskUsage, uptime, processCount: processes ? processes.length : 0 }
+    });
+    
+    res.json(updatedDevice);
+  } catch (error) {
+    console.error('Status update error:', error);
+    res.status(500).json({ error: 'Failed to update device status' });
+  }
 });
 
 // PUT /api/devices/:id - Update device status (for agent compatibility)
@@ -886,22 +936,34 @@ router.get('/report', async (req, res) => {
         totalProcesses: devices.reduce((sum, d) => sum + (d.processes?.length || 0), 0),
         blockedProcesses: devices.reduce((sum, d) => sum + (d.procList?.length || 0), 0),
         totalLogs: logs.length,
-        totalCommands: commands.length
+        totalCommands: commands.length,
+        averageCPU: devices.length > 0 ? Math.round(devices.reduce((sum, d) => sum + (d.cpu || 0), 0) / devices.length) : 0,
+        averageMemory: devices.length > 0 ? Math.round(devices.reduce((sum, d) => sum + (d.memory || 0), 0) / devices.length) : 0
       },
       devices: devices.map(d => ({
         id: d._id,
         name: d.name,
         ip: d.ip,
+        lab: d.lab,
         status: d.status,
         isOnline: d.isOnline,
         cpu: d.cpu,
         memory: d.memory,
+        diskUsage: d.diskUsage,
+        uptime: d.uptime,
         processes: d.processes?.length || 0,
         blockedProcesses: d.procList?.length || 0,
-        lastSeen: d.lastSeen
+        blockedWebsites: d.blocklist?.length || 0,
+        lastSeen: d.lastSeen,
+        examMode: d.examMode
       })),
       recentLogs: logs.slice(0, 100),
-      recentCommands: commands.slice(0, 50)
+      recentCommands: commands.slice(0, 50),
+      labs: devices.reduce((acc, device) => {
+        const lab = device.lab || 'Unknown';
+        acc[lab] = (acc[lab] || 0) + 1;
+        return acc;
+      }, {})
     };
     
     res.json(report);
@@ -923,6 +985,73 @@ router.get('/admin-ip', (req, res) => {
     }
   }
   res.json({ adminIp: ip });
+});
+
+// GET /api/devices/statistics - Get device statistics
+router.get('/statistics', async (req, res) => {
+  try {
+    const devices = await Device.find();
+    const now = Date.now();
+    const ONLINE_THRESHOLD = 30 * 1000; // 30 seconds
+    
+    const stats = {
+      total: devices.length,
+      online: 0,
+      offline: 0,
+      recentlyOffline: 0,
+      labs: {},
+      averageCPU: 0,
+      averageMemory: 0,
+      averageDiskUsage: 0,
+      totalProcesses: 0,
+      examModeActive: 0
+    };
+    
+    let totalCPU = 0;
+    let totalMemory = 0;
+    let totalDiskUsage = 0;
+    let onlineCount = 0;
+    
+    devices.forEach(device => {
+      const timeSinceLastSeen = now - new Date(device.lastSeen).getTime();
+      const isOnline = timeSinceLastSeen < ONLINE_THRESHOLD;
+      
+      if (isOnline) {
+        stats.online++;
+        onlineCount++;
+        if (device.cpu !== undefined) totalCPU += device.cpu;
+        if (device.memory !== undefined) totalMemory += device.memory;
+        if (device.diskUsage !== undefined) totalDiskUsage += device.diskUsage;
+        if (device.processes) stats.totalProcesses += device.processes.length;
+      } else {
+        stats.offline++;
+        if (timeSinceLastSeen < 60000) { // Less than 1 minute
+          stats.recentlyOffline++;
+        }
+      }
+      
+      // Count by lab
+      const lab = device.lab || 'Unknown';
+      stats.labs[lab] = (stats.labs[lab] || 0) + 1;
+      
+      // Count exam mode devices
+      if (device.examMode) {
+        stats.examModeActive++;
+      }
+    });
+    
+    // Calculate averages
+    if (onlineCount > 0) {
+      stats.averageCPU = Math.round(totalCPU / onlineCount);
+      stats.averageMemory = Math.round(totalMemory / onlineCount);
+      stats.averageDiskUsage = Math.round(totalDiskUsage / onlineCount);
+    }
+    
+    res.json(stats);
+  } catch (error) {
+    console.error('Error getting device statistics:', error);
+    res.status(500).json({ error: 'Failed to get device statistics' });
+  }
 });
 
 module.exports = router; 
