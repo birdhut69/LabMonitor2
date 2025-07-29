@@ -26,6 +26,7 @@ import TimelineContent from '@mui/lab/TimelineContent';
 import TimelineDot from '@mui/lab/TimelineDot';
 import { Routes, Route } from 'react-router-dom';
 import LogsPage from './LogsPage';
+import SettingsPage from './SettingsPage';
 import RecentDevicesModal from './RecentDevicesModal';
 import ReportExportModal from '../components/ReportExportModal';
 
@@ -61,6 +62,8 @@ import HistoryIcon from '@mui/icons-material/History';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
+import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
+import StorageIcon from '@mui/icons-material/Storage';
 
 // Remove mockLabs and mockAlerts, only use real data from backend
 
@@ -175,7 +178,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
         <Divider sx={{ my: 2 }} />
         <Typography variant="h6" sx={{ mb: 1 }}>Device History</Typography>
         {logs.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">No history available.</Typography>
+          <Typography variant="body2" color="text.secondary" component="div">No history available.</Typography>
         ) : (
           <Timeline position="right" sx={{ p: 0, mt: 1 }}>
             {logs.map(log => (
@@ -587,7 +590,7 @@ function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSe
                     {/* Process Count */}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                       <PlayArrowIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography variant="body2" color="text.secondary" component="div">
                         {device.processes?.length || 0} processes running
                       </Typography>
                     </Box>
@@ -838,7 +841,7 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
       <DialogContent>
         <Box sx={{ mb: 3 }}>
           <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} md={6}>
+            <Grid xs={12} md={6}>
               <FormControl fullWidth>
                 <InputLabel>Select Device</InputLabel>
                 <Select
@@ -857,7 +860,7 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid xs={12} md={6}>
               <FormControl fullWidth>
                 <InputLabel>Time Range</InputLabel>
                 <Select
@@ -877,7 +880,7 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
         {networkData && Object.keys(networkData).length > 0 ? (
           <>
             <Grid container spacing={3} sx={{ mb: 3 }}>
-              <Grid item xs={12} md={3}>
+              <Grid xs={12} md={3}>
                 <Card>
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -890,7 +893,7 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={3}>
+              <Grid xs={12} md={3}>
                 <Card>
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -903,7 +906,7 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={3}>
+              <Grid xs={12} md={3}>
                 <Card>
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -916,7 +919,7 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={3}>
+              <Grid xs={12} md={3}>
                 <Card>
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -997,9 +1000,9 @@ function NetworkMonitoringModal({ open, onClose, devices }) {
             <Typography variant="h6" color="text.secondary">
               No network data available
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Select a device to view network statistics
-            </Typography>
+                    <Typography variant="body2" color="text.secondary" component="div">
+          Select a device to view network statistics
+        </Typography>
           </Box>
         )}
       </DialogContent>
@@ -1064,11 +1067,11 @@ const DeviceCard = ({ device, onDeviceClick, onQuickAction }) => {
           />
         </Box>
         
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" component="div">
           Processes: {device.processes?.length || 0}
         </Typography>
         
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" component="div">
           Last seen: {friendlyTimeAgo(device.lastSeen)}
         </Typography>
 
@@ -1315,14 +1318,14 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
     const avgMemory = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.memory || 0), 0) / onlineDevices.length : 0;
     const avgDiskUsage = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.diskUsage || 0), 0) / onlineDevices.length : 0;
     
-    setSystemStats({
+    return {
       totalDevices: total,
       onlineDevices: online,
       offlineDevices: offline,
       averageCPU: Math.round(avgCPU),
       averageMemory: Math.round(avgMemory),
       averageDiskUsage: Math.round(avgDiskUsage)
-    });
+    };
   };
 
 
@@ -1336,13 +1339,14 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
   const bulkKillProcess = async (processName) => {
     try {
       console.log('Broadcasting kill_process to all devices:', processName);
-      const response = await fetch('/api/devices/bulk/kill-process', {
+      const response = await fetch('/api/devices/broadcast/kill_process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ process_name: processName })
       });
       if (response.ok) {
-        handleNotification('success', `Killed ${processName} on all devices`, 'success');
+        const data = await response.json();
+        handleNotification('success', `Killed ${processName} on ${data.count} devices`, 'success');
       } else {
         handleNotification('error', `Failed to kill ${processName}`, 'error');
       }
@@ -1355,19 +1359,136 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
   const bulkBlockProcess = async (processName) => {
     try {
       console.log('Broadcasting block_process to all devices:', processName);
-      const response = await fetch('/api/devices/bulk/block-process', {
+      const response = await fetch('/api/devices/broadcast/block_process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ process_name: processName })
       });
       if (response.ok) {
-        handleNotification('success', `Blocked ${processName} on all devices`, 'success');
+        const data = await response.json();
+        handleNotification('success', `Blocked ${processName} on ${data.count} devices`, 'success');
       } else {
         handleNotification('error', `Failed to block ${processName}`, 'error');
       }
     } catch (err) {
       console.error('Bulk block process error:', err);
       handleNotification('error', `Error blocking ${processName}`, 'error');
+    }
+  };
+
+  const handleUnblockAllWebsites = async () => {
+    try {
+      const onlineDevices = devices.filter(d => d.isOnline);
+      if (onlineDevices.length === 0) {
+        handleNotification('error', 'No online devices to unblock websites on', 'error');
+        return;
+      }
+
+      const response = await fetch('/api/devices/broadcast/unblock_websites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+
+      if (response.ok) {
+        handleNotification('success', `Unblocked all websites on ${onlineDevices.length} devices`, 'success');
+      } else {
+        handleNotification('error', 'Failed to unblock websites', 'error');
+      }
+    } catch (error) {
+      handleNotification('error', `Error unblocking websites: ${error.message}`, 'error');
+    }
+  };
+
+  const handleBlockAllWebsites = async () => {
+    try {
+      const onlineDevices = devices.filter(d => d.isOnline);
+      if (onlineDevices.length === 0) {
+        handleNotification('error', 'No online devices to block websites on', 'error');
+        return;
+      }
+
+      const commonWebsites = [
+        'facebook.com',
+        'youtube.com', 
+        'twitter.com',
+        'instagram.com',
+        'tiktok.com',
+        'snapchat.com',
+        'reddit.com',
+        'discord.com',
+        'telegram.org',
+        'whatsapp.com'
+      ];
+
+      const response = await fetch('/api/devices/broadcast/block_websites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ blocklist: commonWebsites })
+      });
+
+      if (response.ok) {
+        handleNotification('success', `Blocked ${commonWebsites.length} common websites on ${onlineDevices.length} devices`, 'success');
+      } else {
+        handleNotification('error', 'Failed to block websites', 'error');
+      }
+    } catch (error) {
+      handleNotification('error', `Error blocking websites: ${error.message}`, 'error');
+    }
+  };
+
+  const handleTakeScreenshotsAll = async () => {
+    try {
+      const onlineDevices = devices.filter(d => d.isOnline);
+      if (onlineDevices.length === 0) {
+        handleNotification('error', 'No online devices to take screenshots from', 'error');
+        return;
+      }
+
+      const response = await fetch('/api/devices/broadcast/take_screenshots', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        handleNotification('success', `Taking screenshots on ${data.count} devices`, 'success');
+      } else {
+        handleNotification('error', 'Failed to take screenshots', 'error');
+      }
+    } catch (error) {
+      handleNotification('error', `Error taking screenshots: ${error.message}`, 'error');
+    }
+  };
+
+  const handleSendMessageAll = async () => {
+    try {
+      const onlineDevices = devices.filter(d => d.isOnline);
+      if (onlineDevices.length === 0) {
+        handleNotification('error', 'No online devices to send message to', 'error');
+        return;
+      }
+
+      const message = prompt('Enter message to send to all devices:');
+      if (!message) return;
+
+      const title = prompt('Enter message title (optional):') || 'Lab Monitor Message';
+
+      const response = await fetch('/api/devices/broadcast/send_message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, title })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        handleNotification('success', `Message sent to ${data.count} devices`, 'success');
+      } else {
+        handleNotification('error', 'Failed to send message', 'error');
+      }
+    } catch (error) {
+      handleNotification('error', `Error sending message: ${error.message}`, 'error');
     }
   };
 
@@ -1416,7 +1537,8 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
         if (!response.ok) throw new Error('Failed to fetch devices');
         const data = await response.json();
         setDevices(data);
-        calculateSystemStats(data);
+        const newSystemStats = calculateSystemStats(data);
+        setSystemStats(newSystemStats);
       } catch (err) {
         setDeviceError('Failed to load devices. Please check your connection and try again.');
         setDevices([]);
@@ -1839,7 +1961,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
               <IconButton sx={{ ml: 1 }} onClick={onModeToggle} color="inherit">
                 {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
               </IconButton>
-              <Typography variant="body2" color="text.secondary">{mode === 'dark' ? 'Dark Mode' : 'Light Mode'}</Typography>
+              <Typography variant="body2" color="text.secondary" component="div">{mode === 'dark' ? 'Dark Mode' : 'Light Mode'}</Typography>
             </Box>
           </Box>
           {/* Quick Actions */}
@@ -1895,7 +2017,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
             </Button>
           </Box>
           <Grid container spacing={3}>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Card 
                 sx={{ 
                   bgcolor: 'primary.main', 
@@ -1921,7 +2043,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
                 </CardContent>
               </Card>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Card 
                 sx={{ 
                   bgcolor: 'success.main', 
@@ -1947,7 +2069,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
                 </CardContent>
               </Card>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Card sx={{ bgcolor: systemStats.averageCPU > 80 ? 'error.main' : 'warning.main', color: 'background.paper', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
                 <CardContent sx={{ textAlign: 'center', p: 3 }}>
                   <SpeedIcon sx={{ fontSize: 40, mb: 1 }} />
@@ -1956,7 +2078,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
                 </CardContent>
               </Card>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Card sx={{ bgcolor: systemStats.averageMemory > 80 ? 'error.main' : 'info.main', color: 'background.paper', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
                 <CardContent sx={{ textAlign: 'center', p: 3 }}>
                   <DataUsageIcon sx={{ fontSize: 40, mb: 1 }} />
@@ -1965,16 +2087,16 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
                 </CardContent>
               </Card>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
-              <Card sx={{ bgcolor: systemStats.averageCPU > 80 ? 'error.main' : 'warning.main', color: 'background.paper', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
+            <Grid xs={12} sm={6} md={3}>
+              <Card sx={{ bgcolor: systemStats.averageDiskUsage > 80 ? 'error.main' : 'primary.main', color: 'background.paper', borderRadius: 4, boxShadow: 6, transition: 'background 0.3s' }}>
                 <CardContent sx={{ textAlign: 'center', p: 3 }}>
-                  <SpeedIcon sx={{ fontSize: 40, mb: 1 }} />
-                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.averageCPU}%</Typography>
-                  <Typography variant="body2">Avg CPU Usage</Typography>
+                  <StorageIcon sx={{ fontSize: 40, mb: 1 }} />
+                  <Typography variant="h4" sx={{ fontWeight: 700 }}>{systemStats.averageDiskUsage}%</Typography>
+                  <Typography variant="body2">Avg Disk Usage</Typography>
                 </CardContent>
               </Card>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Card 
                 sx={{ 
                   bgcolor: systemStats.offlineDevices > 0 ? 'error.main' : 'success.main', 
@@ -2045,17 +2167,29 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
             ⚡ Quick Actions
           </Typography>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Button fullWidth variant="contained" color="error" startIcon={<DeleteIcon />} onClick={() => bulkKillProcess('chrome')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Kill Chrome (All)</Button>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Button fullWidth variant="contained" color="warning" startIcon={<BlockIcon />} onClick={() => bulkBlockProcess('chrome')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Block Chrome (All)</Button>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Button fullWidth variant="contained" color="error" startIcon={<DeleteIcon />} onClick={() => bulkKillProcess('telegram')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Kill Telegram (All)</Button>
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid xs={12} sm={6} md={3}>
               <Button fullWidth variant="contained" color="warning" startIcon={<BlockIcon />} onClick={() => bulkBlockProcess('telegram')} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Block Telegram (All)</Button>
+            </Grid>
+            <Grid xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="success" startIcon={<CheckCircleIcon />} onClick={handleUnblockAllWebsites} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Unblock All Websites</Button>
+            </Grid>
+            <Grid xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="warning" startIcon={<BlockIcon />} onClick={handleBlockAllWebsites} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Block Common Websites</Button>
+            </Grid>
+            <Grid xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="info" startIcon={<PhotoCameraIcon />} onClick={handleTakeScreenshotsAll} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Take Screenshots (All)</Button>
+            </Grid>
+            <Grid xs={12} sm={6} md={3}>
+              <Button fullWidth variant="contained" color="secondary" startIcon={<MessageIcon />} onClick={handleSendMessageAll} sx={{ borderRadius: 2, py: 2, boxShadow: 2, '&:hover': { boxShadow: 4 } }}>Send Message (All)</Button>
             </Grid>
           </Grid>
         </Box>
@@ -2121,7 +2255,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
               )
             } />
             <Route path="/activity-log" element={<LogsPage />} />
-            <Route path="/settings" element={<div>Settings Page - Coming Soon</div>} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="/reports" element={<div>Reports Page - Coming Soon</div>} />
           </Routes>
         </Box>

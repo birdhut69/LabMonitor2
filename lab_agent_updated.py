@@ -27,7 +27,11 @@ DEFAULT_CONFIG = {
     'LAB_NAME': 'Computer Lab',
     'REPORT_INTERVAL': 30,
     'COMMAND_POLL_INTERVAL': 5,
-    'LOG_LEVEL': 'INFO'
+    'LOG_LEVEL': 'INFO',
+    'RETRY_ATTEMPTS': 3,
+    'RETRY_DELAY': 2,
+    'AUTO_START': True,
+    'UPDATE_CHECK': True
 }
 
 # Try to get from env first
@@ -79,6 +83,21 @@ exam_settings = {}
 blocked_processes = set()
 blocked_websites = set()
 running = True
+agent_config = DEFAULT_CONFIG.copy()
+
+# Current blocklist and process list for status updates
+current_blocklist = []
+current_proc_list = []
+
+# Offline functionality
+offline_mode = False
+offline_data = {
+    'status_updates': [],
+    'activity_logs': [],
+    'pending_commands': [],
+    'last_sync': None
+}
+OFFLINE_STORAGE_FILE = 'lab_agent_offline_data.json'
 
 def pretty_log(level, message, icon=None):
     """Enhanced pretty logging with colors and icons"""
@@ -89,37 +108,129 @@ def pretty_log(level, message, icon=None):
     print(f"{color}{icon} [{timestamp}] {level}: {message}{LOG_COLORS['RESET']}")
 
 def send_activity_log(log_type, message, details=None):
-    """Send activity log to backend"""
-    global device_id
+    """Send activity log to backend or store offline"""
+    global device_id, offline_mode, offline_data
     
     if not device_id:
         print(f"⚠️  Cannot send log - no device ID: {message}")
         return
     
-    try:
-        log_data = {
-            'deviceId': device_id,
-            'type': log_type,
-            'message': message,
-            'details': details or {},
-            'timestamp': datetime.now().isoformat()
-        }
-        
-        print(f"📤 Sending log: {log_type} - {message}")
-        
-        response = requests.post(
-            f"{backend_url}/logs",
-            json=log_data,
-            timeout=5
-        )
-        
-        if response.status_code == 200 or response.status_code == 201:
-            print(f"✅ Log sent successfully: {message}")
-        else:
-            pretty_log('WARNING', f'Failed to send activity log: {response.status_code} - {response.text}')
+    log_data = {
+        'deviceId': device_id,
+        'type': log_type,
+        'message': message,
+        'details': details or {},
+        'timestamp': datetime.now().isoformat()
+    }
+    
+    if offline_mode:
+        # Store offline
+        offline_data['activity_logs'].append(log_data)
+        save_offline_data()
+        pretty_log('INFO', f'Activity log stored offline: {message}')
+    else:
+        # Try to send to backend
+        try:
+            print(f"📤 Sending log: {log_type} - {message}")
             
+            response = requests.post(
+                f"{backend_url}/logs",
+                json=log_data,
+                timeout=5
+            )
+            
+            if response.status_code == 200 or response.status_code == 201:
+                print(f"✅ Log sent successfully: {message}")
+            else:
+                pretty_log('WARNING', f'Failed to send activity log: {response.status_code} - {response.text}')
+                # Store offline if failed
+                offline_data['activity_logs'].append(log_data)
+                save_offline_data()
+                
+        except Exception as e:
+            pretty_log('WARNING', f'Activity log error, storing offline: {e}')
+            offline_data['activity_logs'].append(log_data)
+            save_offline_data()
+
+def save_offline_data():
+    """Save offline data to local file"""
+    try:
+        with open(OFFLINE_STORAGE_FILE, 'w') as f:
+            json.dump(offline_data, f, indent=2)
     except Exception as e:
-        pretty_log('WARNING', f'Activity log error: {e}')
+        pretty_log('ERROR', f'Failed to save offline data: {e}')
+
+def load_offline_data():
+    """Load offline data from local file"""
+    global offline_data
+    try:
+        if os.path.exists(OFFLINE_STORAGE_FILE):
+            with open(OFFLINE_STORAGE_FILE, 'r') as f:
+                offline_data = json.load(f)
+            pretty_log('INFO', f'Loaded offline data: {len(offline_data["activity_logs"])} logs, {len(offline_data["status_updates"])} status updates')
+    except Exception as e:
+        pretty_log('WARNING', f'Failed to load offline data: {e}')
+
+def sync_offline_data():
+    """Sync offline data with backend when connection is restored"""
+    global offline_data, offline_mode
+    
+    if not offline_data['activity_logs'] and not offline_data['status_updates']:
+        return
+    
+    try:
+        pretty_log('INFO', 'Syncing offline data with backend...')
+        
+        # Sync activity logs
+        for log in offline_data['activity_logs']:
+            try:
+                response = requests.post(f'{backend_url}/logs', json=log, timeout=10)
+                if response.status_code == 201:
+                    pretty_log('SUCCESS', f'Synced log: {log["message"]}')
+                else:
+                    pretty_log('WARNING', f'Failed to sync log: {response.status_code}')
+            except Exception as e:
+                pretty_log('WARNING', f'Failed to sync log: {e}')
+        
+        # Sync status updates
+        for status in offline_data['status_updates']:
+            try:
+                response = requests.post(f'{backend_url}/devices/{device_id}/status', json=status, timeout=10)
+                if response.status_code == 200:
+                    pretty_log('SUCCESS', f'Synced status update')
+                else:
+                    pretty_log('WARNING', f'Failed to sync status: {response.status_code}')
+            except Exception as e:
+                pretty_log('WARNING', f'Failed to sync status: {e}')
+        
+        # Clear synced data
+        offline_data['activity_logs'] = []
+        offline_data['status_updates'] = []
+        offline_data['last_sync'] = datetime.now().isoformat()
+        save_offline_data()
+        
+        pretty_log('SUCCESS', 'Offline data sync completed')
+        
+    except Exception as e:
+        pretty_log('ERROR', f'Failed to sync offline data: {e}')
+
+def check_backend_connection():
+    """Check if backend is accessible"""
+    global offline_mode
+    try:
+        response = requests.get(f'{backend_url}/settings/status', timeout=5)
+        if response.status_code == 200:
+            if offline_mode:
+                pretty_log('SUCCESS', 'Backend connection restored')
+                offline_mode = False
+                sync_offline_data()
+            return True
+        else:
+            offline_mode = True
+            return False
+    except Exception as e:
+        offline_mode = True
+        return False
 
 def create_test_logs():
     """Create test logs for debugging"""
@@ -159,6 +270,94 @@ def load_config():
     except Exception as e:
         pretty_log('ERROR', f'Failed to load config: {e}')
         return DEFAULT_CONFIG
+
+def fetch_agent_config():
+    """Fetch agent configuration from backend settings"""
+    global agent_config
+    
+    try:
+        response = requests.get(f'{backend_url}/settings/agent-config', timeout=10)
+        if response.status_code == 200:
+            config = response.json()
+            old_report_interval = agent_config['REPORT_INTERVAL']
+            old_poll_interval = agent_config['COMMAND_POLL_INTERVAL']
+            
+            agent_config.update({
+                'BACKEND_URL': config.get('backendUrl', agent_config['BACKEND_URL']),
+                'REPORT_INTERVAL': config.get('reportInterval', agent_config['REPORT_INTERVAL']),
+                'COMMAND_POLL_INTERVAL': config.get('commandPollInterval', agent_config['COMMAND_POLL_INTERVAL']),
+                'RETRY_ATTEMPTS': config.get('retryAttempts', agent_config['RETRY_ATTEMPTS']),
+                'RETRY_DELAY': config.get('retryDelay', agent_config['RETRY_DELAY']),
+                'LOG_LEVEL': config.get('logLevel', agent_config['LOG_LEVEL']),
+                'AUTO_START': config.get('autoStart', agent_config['AUTO_START']),
+                'UPDATE_CHECK': config.get('updateCheck', agent_config['UPDATE_CHECK'])
+            })
+            
+            # Log changes if intervals changed
+            if old_report_interval != agent_config['REPORT_INTERVAL']:
+                pretty_log('INFO', f'Report interval changed from {old_report_interval}s to {agent_config["REPORT_INTERVAL"]}s')
+            if old_poll_interval != agent_config['COMMAND_POLL_INTERVAL']:
+                pretty_log('INFO', f'Poll interval changed from {old_poll_interval}s to {agent_config["COMMAND_POLL_INTERVAL"]}s')
+            
+            pretty_log('SUCCESS', f'Agent configuration updated from backend')
+            pretty_log('INFO', f'Current config - Report: {agent_config["REPORT_INTERVAL"]}s, Poll: {agent_config["COMMAND_POLL_INTERVAL"]}s, Retry: {agent_config["RETRY_ATTEMPTS"]}x, Log: {agent_config["LOG_LEVEL"]}')
+        else:
+            pretty_log('WARNING', f'Failed to fetch agent config: {response.status_code}')
+    except Exception as e:
+        pretty_log('WARNING', f'Failed to fetch agent config: {e}')
+        pretty_log('INFO', 'Using local configuration')
+
+def fetch_security_config():
+    """Fetch security configuration from backend settings"""
+    global exam_settings
+    
+    try:
+        response = requests.get(f'{backend_url}/settings/security-config', timeout=10)
+        if response.status_code == 200:
+            config = response.json()
+            exam_settings.update(config.get('examModeDefaults', {}))
+            pretty_log('SUCCESS', f'Security configuration updated from backend')
+            pretty_log('INFO', f'Exam mode defaults: {len(exam_settings)} settings loaded')
+        else:
+            pretty_log('WARNING', f'Failed to fetch security config: {response.status_code}')
+    except Exception as e:
+        pretty_log('WARNING', f'Failed to fetch security config: {e}')
+
+def check_notification_thresholds():
+    """Check if system metrics exceed notification thresholds"""
+    try:
+        response = requests.get(f'{backend_url}/settings', timeout=5)
+        if response.status_code == 200:
+            settings = response.json()
+            notifications = settings.get('notifications', {})
+            
+            if not notifications.get('highCPU') and not notifications.get('highMemory'):
+                return
+            
+            cpu_threshold = notifications.get('cpuThreshold', 80)
+            memory_threshold = notifications.get('memoryThreshold', 80)
+            
+            # Get current metrics
+            cpu_usage = psutil.cpu_percent(interval=1)
+            memory_usage = psutil.virtual_memory().percent
+            
+            # Check thresholds
+            if notifications.get('highCPU') and cpu_usage > cpu_threshold:
+                send_activity_log('warning', f'High CPU usage detected: {cpu_usage:.1f}% (threshold: {cpu_threshold}%)', {
+                    'metric': 'cpu',
+                    'value': cpu_usage,
+                    'threshold': cpu_threshold
+                })
+            
+            if notifications.get('highMemory') and memory_usage > memory_threshold:
+                send_activity_log('warning', f'High memory usage detected: {memory_usage:.1f}% (threshold: {memory_threshold}%)', {
+                    'metric': 'memory',
+                    'value': memory_usage,
+                    'threshold': memory_threshold
+                })
+                
+    except Exception as e:
+        pretty_log('WARNING', f'Failed to check notification thresholds: {e}')
 
 def get_system_info():
     """Get basic system information"""
@@ -264,7 +463,9 @@ def get_status():
             'diskUsage': disk_usage,
             'networkStats': network_stats,
             'uptime': uptime,
-            'processes': processes[:50]  # Limit to 50 processes
+            'processes': processes[:50],  # Limit to 50 processes
+            'blocklist': current_blocklist,
+            'procList': current_proc_list
         }
     except Exception as e:
         pretty_log('ERROR', f'Failed to get status: {e}')
@@ -796,9 +997,11 @@ def exam_monitoring_loop():
 
 def block_websites(blocklist):
     """Block websites by modifying hosts file (idempotent, only block current list)"""
+    global current_blocklist
     try:
         if not blocklist:
             pretty_log('INFO', 'No websites to block')
+            current_blocklist = []
             return True
         
         system = platform.system().lower()
@@ -832,8 +1035,10 @@ def block_websites(blocklist):
         # Add new block section
         new_lines.append(start_marker)
         for domain in blocklist:
-            new_lines.append(f"127.0.0.1 {domain}\n")
-            new_lines.append(f"127.0.0.1 www.{domain}\n")
+            # Clean domain name (remove www. if present)
+            clean_domain = domain.replace('www.', '')
+            new_lines.append(f"127.0.0.1 {clean_domain}\n")
+            new_lines.append(f"127.0.0.1 www.{clean_domain}\n")
         new_lines.append(end_marker)
         
         # Write back to hosts file
@@ -851,6 +1056,22 @@ def block_websites(blocklist):
             'blocklist': blocklist,
             'count': len(blocklist)
         })
+        
+        # Update current blocklist
+        current_blocklist = blocklist.copy()
+        pretty_log('INFO', f'Updated current blocklist: {current_blocklist}')
+        
+        # Update device blocklist in backend
+        try:
+            update_data = {'blocklist': blocklist}
+            response = requests.put(f'{backend_url}/devices/{device_id}', json=update_data, timeout=5)
+            if response.status_code == 200:
+                pretty_log('SUCCESS', 'Device blocklist updated in backend')
+            else:
+                pretty_log('WARNING', f'Failed to update device blocklist in backend: {response.status_code}')
+        except Exception as e:
+            pretty_log('WARNING', f'Could not update device blocklist in backend: {e}')
+        
         flush_dns_cache()
         return True
     except Exception as e:
@@ -859,6 +1080,244 @@ def block_websites(blocklist):
         send_activity_log('error', error_msg, {
             'action': 'block_websites',
             'blocklist': blocklist,
+            'error': str(e)
+        })
+        return False
+
+def unblock_websites():
+    """Unblock all websites by removing LabMonitor block section from hosts file"""
+    global current_blocklist
+    try:
+        system = platform.system().lower()
+        if system == 'windows':
+            hosts_path = r'C:\Windows\System32\drivers\etc\hosts'
+        elif system in ['darwin', 'linux']:
+            hosts_path = '/etc/hosts'
+        else:
+            pretty_log('WARNING', 'Website unblocking not supported on this OS')
+            return False
+        
+        # Read current hosts file
+        with open(hosts_path, 'r') as f:
+            lines = f.readlines()
+        
+        # Remove LabMonitor block section
+        start_marker = '# LABMONITOR BLOCK START\n'
+        end_marker = '# LABMONITOR BLOCK END\n'
+        in_block = False
+        new_lines = []
+        for line in lines:
+            if line == start_marker:
+                in_block = True
+                continue
+            if line == end_marker:
+                in_block = False
+                continue
+            if not in_block:
+                new_lines.append(line)
+        
+        # Write back to hosts file
+        try:
+            with open(hosts_path, 'w') as f:
+                f.writelines(new_lines)
+        except PermissionError:
+            pretty_log('ERROR', f'Permission denied: cannot write to {hosts_path}. Please run the agent as administrator/root (use sudo).')
+            return False
+        
+        message = 'All websites unblocked'
+        pretty_log('SUCCESS', message)
+        send_activity_log('command', message, {
+            'action': 'unblock_websites',
+            'count': 0
+        })
+        
+        # Clear current blocklist
+        current_blocklist = []
+        pretty_log('INFO', 'Cleared current blocklist')
+        
+        # Update device blocklist in backend
+        try:
+            update_data = {'blocklist': []}
+            response = requests.put(f'{backend_url}/devices/{device_id}', json=update_data, timeout=5)
+            if response.status_code == 200:
+                pretty_log('SUCCESS', 'Device blocklist cleared in backend')
+            else:
+                pretty_log('WARNING', f'Failed to clear device blocklist in backend: {response.status_code}')
+        except Exception as e:
+            pretty_log('WARNING', f'Could not clear device blocklist in backend: {e}')
+        
+        flush_dns_cache()
+        return True
+    except Exception as e:
+        error_msg = f'Unblock websites failed: {e}'
+        pretty_log('ERROR', error_msg)
+        send_activity_log('error', error_msg, {
+            'action': 'unblock_websites',
+            'error': str(e)
+        })
+        return False
+
+def take_screenshot():
+    """Take a screenshot and save it"""
+    try:
+        import os
+        from datetime import datetime
+        
+        # Create screenshots directory if it doesn't exist
+        screenshots_dir = os.path.join(os.path.expanduser('~'), 'LabMonitor', 'screenshots')
+        os.makedirs(screenshots_dir, exist_ok=True)
+        
+        # Generate filename with timestamp
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f'screenshot_{device_name}_{timestamp}.png'
+        filepath = os.path.join(screenshots_dir, filename)
+        
+        system = platform.system().lower()
+        
+        if system == 'windows':
+            # Use PIL/Pillow for Windows
+            try:
+                from PIL import ImageGrab
+                screenshot = ImageGrab.grab()
+                screenshot.save(filepath)
+            except ImportError:
+                # Fallback to pyautogui
+                import pyautogui
+                screenshot = pyautogui.screenshot()
+                screenshot.save(filepath)
+                
+        elif system == 'darwin':
+            # macOS - use screencapture
+            subprocess.run(['screencapture', '-x', filepath], capture_output=True)
+            
+        elif system == 'linux':
+            # Linux - try different methods
+            try:
+                # Try import
+                import pyautogui
+                screenshot = pyautogui.screenshot()
+                screenshot.save(filepath)
+            except:
+                # Fallback to xdg-open or other methods
+                subprocess.run(['import', '-window', 'root', filepath], capture_output=True)
+        
+        message = f'Screenshot saved: {filename}'
+        pretty_log('SUCCESS', message)
+        send_activity_log('action', message, {
+            'action': 'take_screenshot',
+            'filename': filename,
+            'filepath': filepath
+        })
+        
+        # Try to upload to backend if possible
+        try:
+            upload_screenshot_to_backend(filepath, filename)
+        except Exception as e:
+            pretty_log('WARNING', f'Could not upload screenshot to backend: {e}')
+        
+        return True
+        
+    except Exception as e:
+        error_msg = f'Take screenshot failed: {e}'
+        pretty_log('ERROR', error_msg)
+        send_activity_log('error', error_msg, {
+            'action': 'take_screenshot',
+            'error': str(e)
+        })
+        return False
+
+def upload_screenshot_to_backend(filepath, filename):
+    """Upload screenshot to backend"""
+    try:
+        import requests
+        from requests_toolbelt import MultipartEncoder
+        
+        if not os.path.exists(filepath):
+            pretty_log('ERROR', f'Screenshot file not found: {filepath}')
+            return False
+        
+        # Create multipart form data
+        with open(filepath, 'rb') as f:
+            encoder = MultipartEncoder(
+                fields={
+                    'deviceId': str(device_id),
+                    'filename': filename,
+                    'screenshot': (filename, f, 'image/png')
+                }
+            )
+            
+            response = requests.post(
+                f'{backend_url}/devices/{device_id}/upload_screenshot',
+                data=encoder,
+                headers={'Content-Type': encoder.content_type},
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                pretty_log('SUCCESS', f'Screenshot uploaded to backend: {filename}')
+                return True
+            else:
+                pretty_log('WARNING', f'Failed to upload screenshot: {response.status_code}')
+                return False
+                
+    except Exception as e:
+        pretty_log('WARNING', f'Upload screenshot error: {e}')
+        return False
+
+def send_message_to_screen(message, title="Lab Monitor"):
+    """Send a message to the device screen"""
+    try:
+        system = platform.system().lower()
+        
+        if system == 'windows':
+            # Windows - use tkinter for GUI message
+            try:
+                import tkinter as tk
+                from tkinter import messagebox
+                
+                root = tk.Tk()
+                root.withdraw()  # Hide the main window
+                messagebox.showinfo(title, message)
+                root.destroy()
+                
+            except ImportError:
+                # Fallback to command line
+                subprocess.run(['msg', '*', f'{title}: {message}'], capture_output=True)
+                
+        elif system == 'darwin':
+            # macOS - use osascript
+            script = f'''
+            display dialog "{message}" with title "{title}" buttons {{"OK"}} default button "OK" with icon note
+            '''
+            subprocess.run(['osascript', '-e', script], capture_output=True)
+            
+        elif system == 'linux':
+            # Linux - try different methods
+            try:
+                # Try zenity
+                subprocess.run(['zenity', '--info', '--title', title, '--text', message], capture_output=True)
+            except:
+                try:
+                    # Try notify-send
+                    subprocess.run(['notify-send', title, message], capture_output=True)
+                except:
+                    # Fallback to echo
+                    print(f"\n{title}: {message}\n")
+        
+        pretty_log('SUCCESS', f'Message displayed: "{message}"')
+        send_activity_log('action', f'Message sent: "{message}"', {
+            'action': 'send_message',
+            'message': message,
+            'title': title
+        })
+        
+        return True
+        
+    except Exception as e:
+        error_msg = f'Send message failed: {e}'
+        pretty_log('ERROR', error_msg)
+        send_activity_log('error', error_msg, {
+            'action': 'send_message',
             'error': str(e)
         })
         return False
@@ -928,6 +1387,11 @@ def handle_command(command):
             if result:
                 flush_dns_cache()  # Flush DNS cache to apply blocking immediately
         
+        elif cmd_type == 'unblock_websites':
+            result = unblock_websites()
+            if result:
+                flush_dns_cache()  # Flush DNS cache to apply unblocking immediately
+        
         elif cmd_type == 'block_processes':
             proc_list = params.get('proc_list', [])
             message = f'Bulk process blocking: {len(proc_list)} processes'
@@ -937,9 +1401,21 @@ def handle_command(command):
                 'processes': proc_list,
                 'count': len(proc_list)
             })
+            # Update current process list
+            global current_proc_list
+            current_proc_list = proc_list.copy()
+            pretty_log('INFO', f'Updated current process list: {current_proc_list}')
             for process in proc_list:
                 block_process(process)
             result = True
+        
+        elif cmd_type == 'take_screenshot':
+            result = take_screenshot()
+        
+        elif cmd_type == 'send_message':
+            message = params.get('message', '')
+            title = params.get('title', 'Lab Monitor')
+            result = send_message_to_screen(message, title)
         
         elif cmd_type == 'start_exam_mode':
             result = start_exam_mode(params)
@@ -975,6 +1451,11 @@ def handle_command(command):
         if cmd_id:
             complete_command(cmd_id)
         
+        # Force immediate status update for certain commands
+        if cmd_type in ['block_websites', 'unblock_websites', 'block_processes']:
+            pretty_log('INFO', 'Forcing immediate status update after command execution')
+            update_status()
+        
         return result
         
     except Exception as e:
@@ -995,10 +1476,22 @@ def signal_handler(signum, frame):
 
 def main():
     """Main function"""
-    global CONFIG, running
+    global CONFIG, running, offline_mode
     
     # Load configuration
     CONFIG = load_config()
+    
+    # Load offline data
+    load_offline_data()
+    
+    # Check backend connection
+    if not check_backend_connection():
+        pretty_log('WARNING', 'Backend not accessible, running in offline mode')
+        offline_mode = True
+    else:
+        # Fetch initial configurations from backend
+        fetch_agent_config()
+        fetch_security_config()
     
     # Set up signal handlers
     signal.signal(signal.SIGINT, signal_handler)
@@ -1007,8 +1500,10 @@ def main():
     pretty_log('INFO', 'LabMonitor Agent v1.4.0 starting...')
     pretty_log('INFO', f'System: {platform.system()} {platform.release()}')
     pretty_log('INFO', f'Backend URL: {backend_url}')
+    pretty_log('INFO', f'Offline Mode: {offline_mode}')
+    pretty_log('INFO', f'Agent Config: Report={agent_config["REPORT_INTERVAL"]}s, Poll={agent_config["COMMAND_POLL_INTERVAL"]}s, Retry={agent_config["RETRY_ATTEMPTS"]}x')
     
-    # Register device
+    # Register device (will work offline with cached device ID)
     if not register_device():
         pretty_log('ERROR', 'Failed to register device, exiting...')
         sys.exit(1)
@@ -1019,20 +1514,40 @@ def main():
     # Main loop
     last_status_update = 0
     last_command_poll = 0
+    config_refresh_time = 0
+    threshold_check_time = 0
+    connection_check_time = 0
     
     while running:
         try:
             current_time = time.time()
             
+            # Check backend connection periodically (every 30 seconds)
+            if current_time - connection_check_time >= 30:
+                check_backend_connection()
+                connection_check_time = current_time
+            
+            # Refresh configuration periodically (every 5 minutes) - only if online
+            if not offline_mode and current_time - config_refresh_time >= 300:
+                fetch_agent_config()
+                fetch_security_config()
+                config_refresh_time = current_time
+                pretty_log('INFO', 'Configuration refreshed from backend')
+            
+            # Check notification thresholds periodically (every 2 minutes)
+            if current_time - threshold_check_time >= 120:
+                check_notification_thresholds()
+                threshold_check_time = current_time
+            
             # Update status periodically
-            if current_time - last_status_update >= CONFIG['REPORT_INTERVAL']:
+            if current_time - last_status_update >= agent_config['REPORT_INTERVAL']:
                 if update_status():
                     last_status_update = current_time
                 else:
                     pretty_log('WARNING', 'Status update failed, will retry...')
             
-            # Poll for commands
-            if current_time - last_command_poll >= CONFIG['COMMAND_POLL_INTERVAL']:
+            # Poll for commands (only if online)
+            if not offline_mode and current_time - last_command_poll >= agent_config['COMMAND_POLL_INTERVAL']:
                 commands = poll_commands()
                 for command in commands:
                     handle_command(command)

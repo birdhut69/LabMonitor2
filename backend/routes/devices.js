@@ -250,6 +250,131 @@ router.post('/broadcast/block_processes', async (req, res) => {
   }
 });
 
+// POST /api/devices/broadcast/unblock_websites - Broadcast unblock_websites command to all devices
+router.post('/broadcast/unblock_websites', async (req, res) => {
+  try {
+    const devices = await Device.find();
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ deviceId: device._id, command: 'unblock_websites', params: {} });
+      await Log.create({ deviceId: device._id, type: 'command', message: 'Broadcast: unblock_websites' });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results });
+  } catch (error) {
+    console.error('Broadcast unblock_websites error:', error);
+    res.status(500).json({ error: 'Failed to broadcast unblock_websites' });
+  }
+});
+
+// POST /api/devices/broadcast/take_screenshots - Broadcast take_screenshot command to all devices
+router.post('/broadcast/take_screenshots', async (req, res) => {
+  try {
+    const devices = await Device.find({ isOnline: true });
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ deviceId: device._id, command: 'take_screenshot', params: {} });
+      await Log.create({ deviceId: device._id, type: 'command', message: 'Broadcast: take_screenshot' });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results, count: results.length });
+  } catch (error) {
+    console.error('Broadcast take_screenshots error:', error);
+    res.status(500).json({ error: 'Failed to broadcast take_screenshots' });
+  }
+});
+
+// POST /api/devices/broadcast/send_message - Broadcast send_message command to all devices
+router.post('/broadcast/send_message', async (req, res) => {
+  try {
+    const { message, title = 'Lab Monitor Message' } = req.body;
+    
+    if (!message) {
+      return res.status(400).json({ error: 'Message is required' });
+    }
+
+    const devices = await Device.find({ isOnline: true });
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ 
+        deviceId: device._id, 
+        command: 'send_message', 
+        params: { message, title } 
+      });
+      await Log.create({ 
+        deviceId: device._id, 
+        type: 'command', 
+        message: `Broadcast: send_message - "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"` 
+      });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results, count: results.length });
+  } catch (error) {
+    console.error('Broadcast send_message error:', error);
+    res.status(500).json({ error: 'Failed to broadcast send_message' });
+  }
+});
+
+// POST /api/devices/broadcast/kill_process - Broadcast kill_process command to all devices
+router.post('/broadcast/kill_process', async (req, res) => {
+  try {
+    const { process_name } = req.body;
+    if (!process_name) {
+      return res.status(400).json({ error: 'process_name is required' });
+    }
+    
+    const devices = await Device.find({ isOnline: true });
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ 
+        deviceId: device._id, 
+        command: 'kill_process', 
+        params: { process_name } 
+      });
+      await Log.create({ 
+        deviceId: device._id, 
+        type: 'command', 
+        message: `Broadcast: kill_process ${process_name}` 
+      });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results, count: results.length });
+  } catch (error) {
+    console.error('Broadcast kill_process error:', error);
+    res.status(500).json({ error: 'Failed to broadcast kill_process' });
+  }
+});
+
+// POST /api/devices/broadcast/block_process - Broadcast block_process command to all devices
+router.post('/broadcast/block_process', async (req, res) => {
+  try {
+    const { process_name } = req.body;
+    if (!process_name) {
+      return res.status(400).json({ error: 'process_name is required' });
+    }
+    
+    const devices = await Device.find({ isOnline: true });
+    const results = [];
+    for (const device of devices) {
+      const cmd = await Command.create({ 
+        deviceId: device._id, 
+        command: 'block_process', 
+        params: { process_name } 
+      });
+      await Log.create({ 
+        deviceId: device._id, 
+        type: 'command', 
+        message: `Broadcast: block_process ${process_name}` 
+      });
+      results.push({ device: device._id, command: cmd });
+    }
+    res.json({ success: true, results, count: results.length });
+  } catch (error) {
+    console.error('Broadcast block_process error:', error);
+    res.status(500).json({ error: 'Failed to broadcast block_process' });
+  }
+});
+
 // POST /api/devices/:id/kill_process - Kill a process on the device
 router.post('/:id/kill_process', async (req, res) => {
   try {
@@ -315,6 +440,124 @@ router.post('/:id/show_message', async (req, res) => {
   } catch (error) {
     console.error('Show message command error:', error);
     res.status(500).json({ error: 'Failed to send show message command' });
+  }
+});
+
+// POST /api/devices/:id/block_websites - Block websites on the device
+router.post('/:id/block_websites', async (req, res) => {
+  try {
+    const { blocklist } = req.body;
+    if (!Array.isArray(blocklist)) return res.status(400).json({ error: 'blocklist must be an array' });
+    
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'block_websites', params: { blocklist } });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: `Block websites: ${JSON.stringify(blocklist)}` });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Block websites command error:', error);
+    res.status(500).json({ error: 'Failed to send block websites command' });
+  }
+});
+
+// POST /api/devices/:id/block_processes - Block processes on the device
+router.post('/:id/block_processes', async (req, res) => {
+  try {
+    const { proc_list } = req.body;
+    if (!Array.isArray(proc_list)) return res.status(400).json({ error: 'proc_list must be an array' });
+    
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'block_processes', params: { proc_list } });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: `Block processes: ${JSON.stringify(proc_list)}` });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Block processes command error:', error);
+    res.status(500).json({ error: 'Failed to send block processes command' });
+  }
+});
+
+// POST /api/devices/:id/unblock_websites - Unblock all websites on the device
+router.post('/:id/unblock_websites', async (req, res) => {
+  try {
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'unblock_websites', params: {} });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: 'Unblock all websites' });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Unblock websites command error:', error);
+    res.status(500).json({ error: 'Failed to send unblock websites command' });
+  }
+});
+
+// POST /api/devices/:id/take_screenshot - Take screenshot on the device
+router.post('/:id/take_screenshot', async (req, res) => {
+  try {
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'take_screenshot', params: {} });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: 'Take screenshot' });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Take screenshot command error:', error);
+    res.status(500).json({ error: 'Failed to send take screenshot command' });
+  }
+});
+
+// POST /api/devices/:id/send_message - Send message to the device
+router.post('/:id/send_message', async (req, res) => {
+  try {
+    const { message, title = 'Lab Monitor Message' } = req.body;
+    
+    if (!message) {
+      return res.status(400).json({ error: 'Message is required' });
+    }
+
+    const cmd = await Command.create({ 
+      deviceId: req.params.id, 
+      command: 'send_message', 
+      params: { message, title } 
+    });
+    await Log.create({ 
+      deviceId: req.params.id, 
+      type: 'command', 
+      message: `Send message: "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"` 
+    });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Send message command error:', error);
+    res.status(500).json({ error: 'Failed to send message command' });
+  }
+});
+
+// POST /api/devices/:id/take_screenshot - Take screenshot on the device
+router.post('/:id/take_screenshot', async (req, res) => {
+  try {
+    const cmd = await Command.create({ deviceId: req.params.id, command: 'take_screenshot', params: {} });
+    await Log.create({ deviceId: req.params.id, type: 'command', message: 'Take screenshot' });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Take screenshot command error:', error);
+    res.status(500).json({ error: 'Failed to send take screenshot command' });
+  }
+});
+
+// POST /api/devices/:id/send_message - Send message to the device
+router.post('/:id/send_message', async (req, res) => {
+  try {
+    const { message, title = 'Lab Monitor Message' } = req.body;
+    
+    if (!message) {
+      return res.status(400).json({ error: 'Message is required' });
+    }
+
+    const cmd = await Command.create({ 
+      deviceId: req.params.id, 
+      command: 'send_message', 
+      params: { message, title } 
+    });
+    await Log.create({ 
+      deviceId: req.params.id, 
+      type: 'command', 
+      message: `Send message: "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"` 
+    });
+    res.json({ success: true, command: cmd });
+  } catch (error) {
+    console.error('Send message command error:', error);
+    res.status(500).json({ error: 'Failed to send message command' });
   }
 });
 

@@ -173,7 +173,7 @@ const ReportExportModal = ({ open, onClose, onNotification }) => {
 
           <Grid container spacing={3}>
             {reportTypes.map((reportType) => (
-              <Grid item xs={12} sm={6} key={reportType.type}>
+              <Grid xs={12} sm={6} key={reportType.type}>
                 <Card 
                   sx={{ 
                     height: '100%',
@@ -204,7 +204,7 @@ const ReportExportModal = ({ open, onClose, onNotification }) => {
                         {reportType.title}
                       </Typography>
                       
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                      <Typography variant="body2" color="text.secondary" component="div" sx={{ mb: 2 }}>
                         {reportType.description}
                       </Typography>
 
@@ -242,7 +242,7 @@ const ReportExportModal = ({ open, onClose, onNotification }) => {
           {loading && (
             <Box sx={{ textAlign: 'center', mt: 3 }}>
               <CircularProgress size={40} />
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              <Typography variant="body2" color="text.secondary" component="div" sx={{ mt: 1 }}>
                 Generating report... Please wait
               </Typography>
             </Box>

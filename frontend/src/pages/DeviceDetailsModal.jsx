@@ -269,7 +269,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
           {/* Status Overview */}
           <Box sx={{ p: 3, bgcolor: 'grey.50' }}>
             <Grid container spacing={3}>
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid xs={12} sm={6} md={3}>
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
@@ -284,14 +284,14 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                       color={getStatusColor(device.status)}
                       sx={{ mb: 1, fontWeight: 600 }}
                     />
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" component="div">
                       Status
                     </Typography>
                   </CardContent>
                 </Card>
               </Grid>
               
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid xs={12} sm={6} md={3}>
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
@@ -306,7 +306,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                         {device.cpu || '--'}%
                       </Typography>
                     </Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" component="div">
                       CPU Usage
                     </Typography>
                     <LinearProgress 
@@ -319,7 +319,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 </Card>
               </Grid>
               
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid xs={12} sm={6} md={3}>
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
@@ -334,7 +334,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                         {device.memory || '--'}%
                       </Typography>
                     </Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" component="div">
                       Memory Usage
                     </Typography>
                     <LinearProgress 
@@ -347,7 +347,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 </Card>
               </Grid>
               
-              <Grid item xs={12} sm={6} md={3}>
+              <Grid xs={12} sm={6} md={3}>
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
@@ -362,7 +362,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                         {device.processes?.length || 0}
                       </Typography>
                     </Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" component="div">
                       Running Processes
                     </Typography>
                   </CardContent>
@@ -570,12 +570,28 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 </Typography>
                 
                 <Grid container spacing={3}>
-                  <Grid item xs={12} md={6}>
+                  <Grid xs={12} md={6}>
                     <Card sx={{ borderRadius: 3, boxShadow: 2 }}>
                       <CardContent>
-                        <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-                          Blocked Websites
-                        </Typography>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                            Blocked Websites
+                          </Typography>
+                          {localBlocklist.length > 0 && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="warning"
+                              onClick={() => {
+                                setLocalBlocklist([]);
+                                onUpdateBlocklist(device, []);
+                                onSendCommand(device, 'unblock_websites', {});
+                              }}
+                            >
+                              Unblock All
+                            </Button>
+                          )}
+                        </Box>
                         <List dense>
                           {localBlocklist.map((site, index) => (
                             <ListItem key={index}>
@@ -619,7 +635,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                     </Card>
                   </Grid>
                   
-                  <Grid item xs={12} md={6}>
+                  <Grid xs={12} md={6}>
                     <Card sx={{ borderRadius: 3, boxShadow: 2 }}>
                       <CardContent>
                         <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
@@ -678,7 +694,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 </Typography>
                 
                 <Grid container spacing={3}>
-                  <Grid item xs={12} md={6}>
+                  <Grid xs={12} md={6}>
                     <Card sx={{ borderRadius: 3, boxShadow: 2 }}>
                       <CardContent>
                         <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
@@ -722,7 +738,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                     </Card>
                   </Grid>
                   
-                  <Grid item xs={12} md={6}>
+                  <Grid xs={12} md={6}>
                     <Card sx={{ borderRadius: 3, boxShadow: 2 }}>
                       <CardContent>
                         <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
@@ -730,19 +746,19 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Typography variant="body2" color="text.secondary">Name:</Typography>
-                            <Typography variant="body2" fontWeight={600}>{device.name}</Typography>
+                            <Typography variant="body2" color="text.secondary" component="div">Name:</Typography>
+                            <Typography variant="body2" fontWeight={600} component="div">{device.name}</Typography>
                           </Box>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Typography variant="body2" color="text.secondary">IP Address:</Typography>
-                            <Typography variant="body2" fontWeight={600}>{device.ip}</Typography>
+                            <Typography variant="body2" color="text.secondary" component="div">IP Address:</Typography>
+                            <Typography variant="body2" fontWeight={600} component="div">{device.ip}</Typography>
                           </Box>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Typography variant="body2" color="text.secondary">Lab:</Typography>
-                            <Typography variant="body2" fontWeight={600}>{device.lab || 'Unknown'}</Typography>
+                            <Typography variant="body2" color="text.secondary" component="div">Lab:</Typography>
+                            <Typography variant="body2" fontWeight={600} component="div">{device.lab || 'Unknown'}</Typography>
                           </Box>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Typography variant="body2" color="text.secondary">Status:</Typography>
+                            <Typography variant="body2" color="text.secondary" component="div">Status:</Typography>
                             <Chip 
                               label={device.isOnline ? 'Online' : 'Offline'} 
                               color={device.isOnline ? 'success' : 'error'} 
@@ -750,8 +766,8 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                             />
                           </Box>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Typography variant="body2" color="text.secondary">Last Seen:</Typography>
-                            <Typography variant="body2" fontWeight={600}>
+                            <Typography variant="body2" color="text.secondary" component="div">Last Seen:</Typography>
+                            <Typography variant="body2" fontWeight={600} component="div">
                               {device.lastSeen ? new Date(device.lastSeen).toLocaleString() : 'Never'}
                             </Typography>
                           </Box>

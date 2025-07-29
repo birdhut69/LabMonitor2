@@ -31,6 +31,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/devices', require('./routes/devices'));
 app.use('/api/exam', require('./routes/exam'));
 app.use('/api/logs', require('./routes/logs'));
+app.use('/api/settings', require('./routes/settings'));
 app.use('/api', require('./routes/users'));
 
 const PORT = 4000;
