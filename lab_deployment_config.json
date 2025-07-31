@@ -1,0 +1,136 @@
+{
+  "admin_ip": "192.168.1.100",
+  "admin_port": "4000",
+  "lab_name": "Computer Science Lab",
+  "devices": [
+    {
+      "ip": "192.168.1.101",
+      "hostname": "CS-PC-01",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.102",
+      "hostname": "CS-PC-02",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.103",
+      "hostname": "CS-PC-03",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.104",
+      "hostname": "CS-PC-04",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.105",
+      "hostname": "CS-PC-05",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.106",
+      "hostname": "CS-PC-06",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.107",
+      "hostname": "CS-PC-07",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.108",
+      "hostname": "CS-PC-08",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.109",
+      "hostname": "CS-PC-09",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.110",
+      "hostname": "CS-PC-10",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.111",
+      "hostname": "CS-PC-11",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.112",
+      "hostname": "CS-PC-12",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.113",
+      "hostname": "CS-PC-13",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.114",
+      "hostname": "CS-PC-14",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.115",
+      "hostname": "CS-PC-15",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.116",
+      "hostname": "CS-PC-16",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.117",
+      "hostname": "CS-PC-17",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.118",
+      "hostname": "CS-PC-18",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.119",
+      "hostname": "CS-PC-19",
+      "os": "linux"
+    },
+    {
+      "ip": "192.168.1.120",
+      "hostname": "CS-PC-20",
+      "os": "linux"
+    }
+  ],
+  "deployment_method": "network",
+  "ssh_user": "labadmin",
+  "ssh_key": "",
+  "auto_restart": true,
+  "protect_agent": true,
+  "deployment_settings": {
+    "parallel_deployments": 5,
+    "timeout_seconds": 300,
+    "retry_attempts": 3,
+    "verify_deployment": true
+  },
+  "network_settings": {
+    "subnet": "192.168.1.0/24",
+    "gateway": "192.168.1.1",
+    "dns_servers": ["8.8.8.8", "8.8.4.4"],
+    "firewall_rules": {
+      "allow_ports": [22, 4000, 8080],
+      "block_ports": [3389, 5900]
+    }
+  },
+  "agent_settings": {
+    "report_interval": 30,
+    "command_poll_interval": 5,
+    "log_level": "INFO",
+    "max_log_size": "10MB",
+    "log_retention_days": 30,
+    "auto_update": true,
+    "offline_mode": true
+  }
+} 

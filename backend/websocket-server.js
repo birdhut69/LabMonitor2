@@ -204,6 +204,30 @@ class ScreenshotWebSocketServer {
       }
     });
   }
+
+  // Public method to close the WebSocket server
+  close() {
+    console.log('🛑 Closing WebSocket server...');
+    
+    // Close all active connections
+    this.activeSessions.forEach((session, deviceId) => {
+      session.connections.forEach(client => {
+        if (client.readyState === WebSocket.OPEN) {
+          client.close(1000, 'Server shutdown');
+        }
+      });
+    });
+    
+    // Clear active sessions
+    this.activeSessions.clear();
+    
+    // Close the WebSocket server
+    if (this.wss) {
+      this.wss.close(() => {
+        console.log('✅ WebSocket server closed');
+      });
+    }
+  }
 }
 
 module.exports = ScreenshotWebSocketServer; 

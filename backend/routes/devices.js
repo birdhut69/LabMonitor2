@@ -1297,4 +1297,79 @@ router.get('/statistics', async (req, res) => {
   }
 });
 
+// Smart refresh endpoint - returns only changed data
+router.get('/smart-refresh', async (req, res) => {
+  try {
+    const lastUpdate = req.query.lastUpdate ? new Date(req.query.lastUpdate) : new Date(0);
+    
+    // Get all devices with their last update times
+    const devices = await Device.find({}).sort({ lastSeen: -1 });
+    
+    // Filter devices that have been updated since lastUpdate
+    const changedDevices = devices.filter(device => {
+      const deviceLastUpdate = new Date(device.lastSeen || device.updatedAt);
+      return deviceLastUpdate > lastUpdate;
+    });
+    
+    // Calculate system stats
+    const total = devices.length;
+    const online = devices.filter(d => d.isOnline).length;
+    const offline = total - online;
+    
+    const onlineDevices = devices.filter(d => d.isOnline);
+    const avgCPU = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.cpu || 0), 0) / onlineDevices.length : 0;
+    const avgMemory = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.memory || 0), 0) / onlineDevices.length : 0;
+    const avgDiskUsage = onlineDevices.length > 0 ? onlineDevices.reduce((sum, d) => sum + (d.diskUsage || 0), 0) / onlineDevices.length : 0;
+    
+    const systemStats = {
+      totalDevices: total,
+      onlineDevices: online,
+      offlineDevices: offline,
+      averageCPU: Math.round(avgCPU),
+      averageMemory: Math.round(avgMemory),
+      averageDiskUsage: Math.round(avgDiskUsage)
+    };
+    
+    // Get recent logs for notifications
+    const recentLogs = await Log.find({
+      timestamp: { $gte: lastUpdate }
+    }).sort({ timestamp: -1 }).limit(10);
+    
+    res.json({
+      success: true,
+      hasChanges: changedDevices.length > 0 || recentLogs.length > 0,
+      changedDevices: changedDevices.map(device => ({
+        _id: device._id,
+        name: device.name,
+        ip: device.ip,
+        isOnline: device.isOnline,
+        cpu: device.cpu,
+        memory: device.memory,
+        diskUsage: device.diskUsage,
+        processes: device.processes,
+        lab: device.lab,
+        lastSeen: device.lastSeen,
+        updatedAt: device.updatedAt
+      })),
+      systemStats,
+      recentLogs: recentLogs.map(log => ({
+        _id: log._id,
+        deviceId: log.deviceId,
+        type: log.type,
+        message: log.message,
+        timestamp: log.timestamp
+      })),
+      serverTime: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Smart refresh error:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to refresh data',
+      hasChanges: false 
+    });
+  }
+});
+
 module.exports = router; 
