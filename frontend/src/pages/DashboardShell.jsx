@@ -29,6 +29,7 @@ import LogsPage from './LogsPage';
 import SettingsPage from './SettingsPage';
 import RecentDevicesModal from './RecentDevicesModal';
 import ReportExportModal from '../components/ReportExportModal';
+import ScreenViewingModal from '../components/ScreenViewingModal';
 
 import MessageIcon from '@mui/icons-material/Message';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
@@ -77,9 +78,6 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
   const [customMsg, setCustomMsg] = useState('');
 
   useEffect(() => {
-    console.log('Device data received:', device);
-    console.log('Device blocklist:', device?.blocklist);
-    console.log('Device procList:', device?.procList);
     setLocalBlocklist(device?.blocklist || []);
     setLocalProcList(device?.procList || []);
     if (device && device._id) {
@@ -102,7 +100,6 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
   };
   
   const handleSaveBlocklist = () => {
-    console.log('Saving blocklist:', localBlocklist);
     onUpdateBlocklist(device, localBlocklist);
   };
 
@@ -416,7 +413,7 @@ function ScreenSharingModal({ open, onClose, devices, onStartSharing, onStopShar
   );
 }
 
-function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSelect, onSelectAll, allSelected, labFilter, setLabFilter, search, setSearch, groupFilter, setGroupFilter, onQuickAction }) {
+function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSelect, onSelectAll, allSelected, labFilter, setLabFilter, search, setSearch, groupFilter, setGroupFilter, onAssignGroup, onQuickAction }) {
 
   // Show all devices, but style offline ones differently
   const filteredDevices = devices.filter(d =>
@@ -619,6 +616,42 @@ function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSe
                       <Typography variant="caption" color="text.secondary" sx={{ mb: 1, textAlign: 'center' }}>
                         Last seen: {friendlyTimeAgo(device.lastSeen)}
                       </Typography>
+                    )}
+
+                    {/* View Screen Indicator */}
+                    {device.isOnline && (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
+                        <VisibilityIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                        <Typography variant="caption" color="text.secondary">
+                          View Screen Available
+                        </Typography>
+                      </Box>
+                    )}
+
+                    {/* View Screen Button - Always Visible for Online Devices */}
+                    {device.isOnline && (
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<VisibilityIcon />}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onQuickAction(device, 'view_screen');
+                        }}
+                        sx={{ 
+                          mt: 1, 
+                          width: '100%',
+                          borderColor: 'secondary.main',
+                          color: 'secondary.main',
+                          '&:hover': {
+                            borderColor: 'secondary.dark',
+                            backgroundColor: 'secondary.main',
+                            color: 'white'
+                          }
+                        }}
+                      >
+                        View Screen
+                      </Button>
                     )}
                   </CardContent>
                   
@@ -1075,6 +1108,42 @@ const DeviceCard = ({ device, onDeviceClick, onQuickAction }) => {
           Last seen: {friendlyTimeAgo(device.lastSeen)}
         </Typography>
 
+        {/* View Screen Indicator */}
+        {device.isOnline && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
+            <VisibilityIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+            <Typography variant="caption" color="text.secondary">
+              View Screen Available
+            </Typography>
+          </Box>
+        )}
+
+        {/* View Screen Button - Always Visible for Online Devices */}
+        {device.isOnline && (
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<VisibilityIcon />}
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickAction(device, 'view_screen');
+            }}
+            sx={{ 
+              mt: 1, 
+              width: '100%',
+              borderColor: 'secondary.main',
+              color: 'secondary.main',
+              '&:hover': {
+                borderColor: 'secondary.dark',
+                backgroundColor: 'secondary.main',
+                color: 'white'
+              }
+            }}
+          >
+            View Screen
+          </Button>
+        )}
+
         {/* Quick Actions Overlay */}
         {showQuickActions && device.isOnline && (
           <Box
@@ -1213,6 +1282,26 @@ const DeviceCard = ({ device, onDeviceClick, onQuickAction }) => {
                 Discord
               </Typography>
             </Box>
+
+            {/* Row 5: Screen Viewing */}
+            <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+              <Tooltip title="View Screen">
+                <IconButton
+                  size="small"
+                  color="secondary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onQuickAction(device, 'view_screen');
+                  }}
+                  sx={{ bgcolor: 'secondary.main', color: 'white', '&:hover': { bgcolor: 'secondary.dark' } }}
+                >
+                  <VisibilityIcon />
+                </IconButton>
+              </Tooltip>
+              <Typography variant="caption" color="white" sx={{ alignSelf: 'center' }}>
+                View Screen
+              </Typography>
+            </Box>
           </Box>
         )}
       </CardContent>
@@ -1228,6 +1317,7 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
   const [selected, setSelected] = useState([]);
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [showScreenSharingModal, setShowScreenSharingModal] = useState(false);
+  const [showScreenViewingModal, setShowScreenViewingModal] = useState(false);
 
   const [showNetworkModal, setShowNetworkModal] = useState(false);
   const [showRecentDevicesModal, setShowRecentDevicesModal] = useState(false);
@@ -1338,41 +1428,39 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
   // Bulk process operations
   const bulkKillProcess = async (processName) => {
     try {
-      console.log('Broadcasting kill_process to all devices:', processName);
       const response = await fetch('/api/devices/broadcast/kill_process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ process_name: processName })
       });
+      
       if (response.ok) {
         const data = await response.json();
-        handleNotification('success', `Killed ${processName} on ${data.count} devices`, 'success');
+        handleNotification('success', `Kill ${processName} command sent to ${data.count} devices`, 'success');
       } else {
-        handleNotification('error', `Failed to kill ${processName}`, 'error');
+        handleNotification('error', `Failed to send kill ${processName} command`, 'error');
       }
-    } catch (err) {
-      console.error('Bulk kill process error:', err);
-      handleNotification('error', `Error killing ${processName}`, 'error');
+    } catch (error) {
+      handleNotification('error', `Error sending kill ${processName} command`, 'error');
     }
   };
 
   const bulkBlockProcess = async (processName) => {
     try {
-      console.log('Broadcasting block_process to all devices:', processName);
       const response = await fetch('/api/devices/broadcast/block_process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ process_name: processName })
       });
+      
       if (response.ok) {
         const data = await response.json();
-        handleNotification('success', `Blocked ${processName} on ${data.count} devices`, 'success');
+        handleNotification('success', `Block ${processName} command sent to ${data.count} devices`, 'success');
       } else {
-        handleNotification('error', `Failed to block ${processName}`, 'error');
+        handleNotification('error', `Failed to send block ${processName} command`, 'error');
       }
-    } catch (err) {
-      console.error('Bulk block process error:', err);
-      handleNotification('error', `Error blocking ${processName}`, 'error');
+    } catch (error) {
+      handleNotification('error', `Error sending block ${processName} command`, 'error');
     }
   };
 
@@ -1617,31 +1705,23 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
 
   const handleUpdateBlocklist = async (device, blocklist) => {
     try {
-      console.log('Updating blocklist for device:', device._id, 'with:', blocklist);
-      
-      // Update device blocklist in backend
       const response = await fetch(`/api/devices/${device._id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ blocklist })
       });
       
-      console.log('Backend response status:', response.status);
-      
       if (response.ok) {
         const updatedDevice = await response.json();
-        console.log('Updated device data:', updatedDevice);
-        
-        // Send block_websites command to device
-        await onSendCommand(device, 'block_websites', { blocklist });
-        handleNotification('success', `Updated blocklist for ${device.name}`, 'success');
+        handleNotification('success', `Blocklist updated for ${device.name}`, 'success');
+        // Refresh devices
+        const res = await fetch('/api/devices');
+        const data = await res.json();
+        setDevices(data);
       } else {
-        const errorData = await response.json();
-        console.error('Backend error:', errorData);
         handleNotification('error', `Failed to update blocklist for ${device.name}`, 'error');
       }
     } catch (error) {
-      console.error('Frontend error:', error);
       handleNotification('error', `Error updating blocklist for ${device.name}`, 'error');
     }
   };
@@ -1736,10 +1816,13 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
           }
           break;
         }
+        case 'view_screen':
+          setSelectedDevice(device);
+          setShowScreenViewingModal(true);
+          return; // Don't send command, just open modal
         default:
           return;
       }
-      console.log('Quick action:', action, 'Device:', device.name, 'Endpoint:', endpoint, 'Params:', params);
       await onSendCommand(device, endpoint, params);
       handleNotification('success', `${action.replace('_', ' ')} executed on ${device.name}`, 'success');
     } catch (err) {
@@ -2289,7 +2372,11 @@ function DashboardShell({ onLogout, role, mode, onModeToggle }) {
         onStopSharing={handleStopScreenSharing}
       />
 
-
+      <ScreenViewingModal
+        open={showScreenViewingModal}
+        onClose={() => setShowScreenViewingModal(false)}
+        device={selectedDevice}
+      />
 
       <NetworkMonitoringModal
         open={showNetworkModal}

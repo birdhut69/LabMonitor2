@@ -117,4 +117,4 @@ lab_agent_config.json
 
 # Build outputs
 dist/
-build/ 
+build/ backend/screenshots/

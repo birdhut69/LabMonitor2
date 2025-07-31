@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import DashboardShell from './pages/DashboardShell';
-import TestActivityLog from './test-activity-log';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 
@@ -133,7 +132,6 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage onLogin={handleLogin} />} />
         <Route path="/dashboard/*" element={isLoggedIn ? <DashboardShell onLogout={handleLogout} role={role} onRoleChange={handleRoleChange} mode={mode} onModeToggle={handleModeToggle} /> : <Navigate to="/login" />} />
-        <Route path="/test-logs" element={<TestActivityLog />} />
         <Route path="*" element={<Navigate to={isLoggedIn ? "/dashboard" : "/login"} />} />
       </Routes>
     </ThemeProvider>

@@ -15,10 +15,13 @@ import platform
 import subprocess
 import threading
 import tempfile
-import shutil
 from datetime import datetime
 import requests
 import psutil
+import websocket
+import base64
+import io
+from PIL import Image
 
 # Configuration
 CONFIG_FILE = 'lab_agent_config.json'
@@ -84,6 +87,12 @@ blocked_processes = set()
 blocked_websites = set()
 running = True
 agent_config = DEFAULT_CONFIG.copy()
+
+# Screen viewing variables
+screen_viewing_active = False
+screen_viewing_interval = 2000  # Default 2 seconds
+screen_viewing_thread = None
+screen_viewing_ws = None
 
 # Current blocklist and process list for status updates
 current_blocklist = []
@@ -1322,6 +1331,228 @@ def send_message_to_screen(message, title="Lab Monitor"):
         })
         return False
 
+def compress_screenshot(image_data, quality=70, max_size=(800, 600)):
+    """Compress screenshot for efficient transmission"""
+    try:
+        # Open image from bytes
+        image = Image.open(io.BytesIO(image_data))
+        
+        # Resize if larger than max_size
+        if image.size[0] > max_size[0] or image.size[1] > max_size[1]:
+            image.thumbnail(max_size, Image.Resampling.LANCZOS)
+        
+        # Convert to RGB if necessary
+        if image.mode in ('RGBA', 'LA', 'P'):
+            image = image.convert('RGB')
+        
+        # Compress to JPEG
+        output = io.BytesIO()
+        image.save(output, format='JPEG', quality=quality, optimize=True)
+        compressed_data = output.getvalue()
+        output.close()
+        
+        return compressed_data
+        
+    except Exception as e:
+        pretty_log('ERROR', f'Screenshot compression failed: {e}')
+        return image_data  # Return original if compression fails
+
+def capture_screenshot_for_viewing():
+    """Capture screenshot optimized for real-time viewing"""
+    try:
+        system = platform.system().lower()
+        
+        if system == 'windows':
+            # Use PIL/Pillow for Windows
+            try:
+                from PIL import ImageGrab
+                screenshot = ImageGrab.grab()
+            except ImportError:
+                # Fallback to pyautogui
+                import pyautogui
+                screenshot = pyautogui.screenshot()
+                
+        elif system == 'darwin':
+            # macOS - use screencapture to temp file
+            temp_file = tempfile.NamedTemporaryFile(suffix='.png', delete=False)
+            temp_file.close()
+            
+            subprocess.run(['screencapture', '-x', temp_file.name], capture_output=True)
+            screenshot = Image.open(temp_file.name)
+            os.unlink(temp_file.name)  # Clean up temp file
+            
+        elif system == 'linux':
+            # Linux - try different methods
+            try:
+                import pyautogui
+                screenshot = pyautogui.screenshot()
+            except:
+                # Fallback to import
+                temp_file = tempfile.NamedTemporaryFile(suffix='.png', delete=False)
+                temp_file.close()
+                
+                subprocess.run(['import', '-window', 'root', temp_file.name], capture_output=True)
+                screenshot = Image.open(temp_file.name)
+                os.unlink(temp_file.name)
+        
+        # Convert to bytes
+        output = io.BytesIO()
+        screenshot.save(output, format='PNG')
+        image_data = output.getvalue()
+        output.close()
+        
+        # Compress for transmission
+        compressed_data = compress_screenshot(image_data)
+        
+        return base64.b64encode(compressed_data).decode('utf-8')
+        
+    except Exception as e:
+        pretty_log('ERROR', f'Screenshot capture for viewing failed: {e}')
+        return None
+
+def screen_viewing_loop():
+    """Main loop for screen viewing"""
+    global screen_viewing_active, screen_viewing_ws
+    
+    pretty_log('INFO', f'Starting screen viewing loop (interval: {screen_viewing_interval}ms)')
+    
+    while screen_viewing_active and running:
+        try:
+            if screen_viewing_ws and screen_viewing_ws.sock and screen_viewing_ws.sock.connected:
+                # Capture and send screenshot
+                screenshot_data = capture_screenshot_for_viewing()
+                if screenshot_data:
+                    message = {
+                        'type': 'screenshot',
+                        'data': screenshot_data,
+                        'timestamp': int(time.time() * 1000)
+                    }
+                    screen_viewing_ws.send(json.dumps(message))
+                    pretty_log('INFO', 'Screenshot sent via WebSocket')
+                else:
+                    pretty_log('WARNING', 'Failed to capture screenshot')
+            else:
+                pretty_log('WARNING', 'WebSocket not connected, stopping screen viewing')
+                screen_viewing_active = False
+                break
+                
+        except Exception as e:
+            pretty_log('ERROR', f'Screen viewing loop error: {e}')
+            screen_viewing_active = False
+            break
+            
+        # Sleep for the specified interval
+        time.sleep(screen_viewing_interval / 1000.0)
+    
+    pretty_log('INFO', 'Screen viewing loop stopped')
+
+def on_websocket_message(ws, message):
+    """Handle WebSocket messages"""
+    try:
+        data = json.loads(message)
+        pretty_log('INFO', f'WebSocket message received: {data.get("type", "unknown")}')
+        
+        if data.get('type') == 'viewing_forced_stop':
+            stop_screen_viewing()
+            
+    except Exception as e:
+        pretty_log('ERROR', f'WebSocket message handling error: {e}')
+
+def on_websocket_error(ws, error):
+    """Handle WebSocket errors"""
+    pretty_log('ERROR', f'WebSocket error: {error}')
+
+def on_websocket_close(ws, close_status_code, close_msg):
+    """Handle WebSocket close"""
+    pretty_log('INFO', f'WebSocket closed: {close_status_code} - {close_msg}')
+    global screen_viewing_active
+    screen_viewing_active = False
+
+def start_screen_viewing(interval=2000):
+    """Start real-time screen viewing"""
+    global screen_viewing_active, screen_viewing_interval, screen_viewing_thread, screen_viewing_ws
+    
+    if screen_viewing_active:
+        pretty_log('WARNING', 'Screen viewing already active')
+        return False
+    
+    try:
+        # Generate session token
+        import hashlib
+        session_token = hashlib.sha256(
+            (str(device_id) + 'labmonitor-secret').encode()
+        ).hexdigest()
+        
+        # Connect to WebSocket
+        ws_url = f"ws://127.0.0.1:4000/ws?deviceId={device_id}&token={session_token}"
+        pretty_log('INFO', f'Connecting to WebSocket: {ws_url}')
+        
+        screen_viewing_ws = websocket.WebSocketApp(
+            ws_url,
+            on_message=on_websocket_message,
+            on_error=on_websocket_error,
+            on_close=on_websocket_close
+        )
+        
+        # Start WebSocket connection in a separate thread
+        ws_thread = threading.Thread(target=screen_viewing_ws.run_forever)
+        ws_thread.daemon = True
+        ws_thread.start()
+        
+        # Wait for connection
+        time.sleep(1)
+        
+        if screen_viewing_ws.sock and screen_viewing_ws.sock.connected:
+            screen_viewing_active = True
+            screen_viewing_interval = interval
+            
+            # Start screenshot loop
+            screen_viewing_thread = threading.Thread(target=screen_viewing_loop)
+            screen_viewing_thread.daemon = True
+            screen_viewing_thread.start()
+            
+            pretty_log('SUCCESS', f'Screen viewing started (interval: {interval}ms)')
+            send_activity_log('action', 'Screen viewing started', {
+                'action': 'start_screen_viewing',
+                'interval': interval
+            })
+            
+            return True
+        else:
+            pretty_log('ERROR', 'Failed to connect to WebSocket')
+            return False
+            
+    except Exception as e:
+        pretty_log('ERROR', f'Start screen viewing failed: {e}')
+        return False
+
+def stop_screen_viewing():
+    """Stop real-time screen viewing"""
+    global screen_viewing_active, screen_viewing_ws
+    
+    if not screen_viewing_active:
+        pretty_log('WARNING', 'Screen viewing not active')
+        return False
+    
+    try:
+        screen_viewing_active = False
+        
+        # Close WebSocket connection
+        if screen_viewing_ws:
+            screen_viewing_ws.close()
+            screen_viewing_ws = None
+        
+        pretty_log('SUCCESS', 'Screen viewing stopped')
+        send_activity_log('action', 'Screen viewing stopped', {
+            'action': 'stop_screen_viewing'
+        })
+        
+        return True
+        
+    except Exception as e:
+        pretty_log('ERROR', f'Stop screen viewing failed: {e}')
+        return False
+
 def flush_dns_cache():
     """Flush DNS cache to apply website blocking"""
     try:
@@ -1443,8 +1674,15 @@ def handle_command(command):
             pretty_log('INFO', 'Viewer mode started')
             result = True
         
+        elif cmd_type == 'start_screen_viewing':
+            interval = params.get('interval', 2000)
+            result = start_screen_viewing(interval)
+        
+        elif cmd_type == 'stop_screen_viewing':
+            result = stop_screen_viewing()
+        
         else:
-            pretty_log('WARNING', f'Unknown command: {cmd_type}')
+            pretty_log('WARNING', f'Unknown command type: {cmd_type}')
             result = False
         
         # Mark command as completed
