@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  AppBar, Toolbar, Typography, IconButton, Drawer, List, ListItem, ListItemIcon, ListItemText, Box, Grid, Card, CardContent, Chip, Button, Divider, Paper, List as MuiList, ListItem as MuiListItem, ListItemText as MuiListItemText, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, AlertTitle, DialogContentText, Checkbox, FormControlLabel, InputAdornment, Switch, Select, MenuItem, Avatar, Tooltip, Popover, FormControl, InputLabel, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, Paper as MuiPaper, Alert as MuiAlert, LinearProgress, Badge, Fab, SpeedDial, SpeedDialAction, SpeedDialIcon, ListItemButton, Collapse, Accordion, AccordionSummary, AccordionDetails, Tabs, Tab, CircularProgress
+  AppBar, Toolbar, Typography, IconButton, Drawer, List, ListItem, ListItemIcon, ListItemText, Box, Grid, Card, CardContent, Chip, Button, Divider, Paper, List as MuiList, ListItem as MuiListItem, ListItemText as MuiListItemText, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, AlertTitle, DialogContentText, Checkbox, FormControlLabel, InputAdornment, Switch, Select, MenuItem, Avatar, Tooltip, FormControl, InputLabel, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, Paper as MuiPaper, Alert as MuiAlert, LinearProgress, Badge, Fab, SpeedDial, SpeedDialAction, SpeedDialIcon, ListItemButton, Collapse, Accordion, AccordionSummary, AccordionDetails, Tabs, Tab, CircularProgress
 } from '@mui/material';
 import { TabContext, TabPanel } from '@mui/lab';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -19,6 +19,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
 import PowerOffIcon from '@mui/icons-material/PowerOff';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import ScreenShare from '@mui/icons-material/ScreenShare';
 import Timeline from '@mui/lab/Timeline';
 import TimelineItem from '@mui/lab/TimelineItem';
 import TimelineSeparator from '@mui/lab/TimelineSeparator';
@@ -30,6 +31,7 @@ import SettingsPage from './SettingsPage';
 import RecentDevicesModal from './RecentDevicesModal';
 import ReportExportModal from '../components/ReportExportModal';
 import ScreenViewingModal from '../components/ScreenViewingModal';
+import BroadcastModal from '../components/BroadcastModal';
 
 import MessageIcon from '@mui/icons-material/Message';
 import PowerSettingsNewIcon from '@mui/icons-material/PowerSettingsNew';
@@ -238,37 +240,63 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onBlock, onUpdateBl
 
 function BroadcastMessageModal({ open, onClose, onSend }) {
   const [message, setMessage] = useState('');
+  const [title, setTitle] = useState('Lab Monitor Message');
   const [command, setCommand] = useState('show_message');
+  
+  const handleSend = () => {
+    if (command === 'show_message' && !message.trim()) {
+      return; // Don't send empty messages
+    }
+    onSend(command, message, title);
+    setMessage('');
+    setTitle('Lab Monitor Message');
+  };
+  
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Broadcast Command</DialogTitle>
+      <DialogTitle>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <MessageIcon />
+          Broadcast Message to All Devices
+        </Box>
+      </DialogTitle>
       <DialogContent dividers>
+        <Box sx={{ mb: 2 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            This will send a message to all online devices in the lab.
+          </Typography>
+        </Box>
+        
         <TextField
-          select
-          label="Command"
-          value={command}
-          onChange={e => setCommand(e.target.value)}
+          label="Message Title"
+          value={title}
+          onChange={e => setTitle(e.target.value)}
           fullWidth
           sx={{ mb: 2 }}
-        >
-          <MenuItem value="show_message">Show Message</MenuItem>
-          <MenuItem value="lock">Lock Screen</MenuItem>
-          <MenuItem value="shutdown">Shutdown</MenuItem>
-        </TextField>
-        {command === 'show_message' && (
-          <TextField
-            label="Message to broadcast"
-            multiline
-            rows={4}
-            fullWidth
-            value={message}
-            onChange={e => setMessage(e.target.value)}
-          />
-        )}
+          placeholder="Enter message title..."
+        />
+        
+        <TextField
+          label="Message Content"
+          multiline
+          rows={4}
+          fullWidth
+          value={message}
+          onChange={e => setMessage(e.target.value)}
+          placeholder="Enter your message here..."
+          required
+        />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={() => { onSend(command, message); setMessage(''); }}>Send</Button>
+        <Button 
+          variant="contained" 
+          onClick={handleSend}
+          disabled={!message.trim()}
+          startIcon={<MessageIcon />}
+        >
+          Send to All Devices
+        </Button>
       </DialogActions>
     </Dialog>
   );
@@ -703,9 +731,6 @@ function DashboardMain({ devices, onDeviceClick, onLock, onBlock, selected, onSe
 // Enhanced Device Card Component
 const DeviceCard = ({ device, onDeviceClick, onQuickAction, selected, onSelect }) => {
   const { mode } = useTheme();
-  const [showQuickActions, setShowQuickActions] = useState(false);
-  const [showActionMenu, setShowActionMenu] = useState(false);
-  const [anchorEl, setAnchorEl] = useState(null);
   const [recentlyUpdated, setRecentlyUpdated] = useState(false);
 
   // Check if device was recently updated (within last 10 seconds)
@@ -753,20 +778,9 @@ const DeviceCard = ({ device, onDeviceClick, onQuickAction, selected, onSelect }
         opacity: isOnline ? 1 : 0.6,
         backdropFilter: 'blur(10px)',
         '&:hover': isOnline ? {
-          transform: 'translateY(-8px) scale(1.02)',
-          boxShadow: isDark 
-            ? '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 20px rgba(76, 175, 80, 0.3)' 
-            : '0 20px 40px rgba(0, 0, 0, 0.15), 0 0 20px rgba(76, 175, 80, 0.2)',
-          border: `2px solid ${isDark ? 'rgba(76, 175, 80, 0.8)' : 'rgba(76, 175, 80, 1)'}`,
           '& .action-buttons': {
             opacity: 1,
             transform: 'translateY(0)',
-          },
-          '& .device-avatar': {
-            transform: 'scale(1.1) rotate(5deg)',
-            boxShadow: isDark 
-              ? '0 8px 25px rgba(25, 118, 210, 0.4)' 
-              : '0 8px 25px rgba(25, 118, 210, 0.3)',
           },
           '& .status-indicator': {
             width: '100%',
@@ -792,12 +806,6 @@ const DeviceCard = ({ device, onDeviceClick, onQuickAction, selected, onSelect }
         },
       }}
       onClick={() => isOnline && onDeviceClick(device)}
-      onMouseEnter={() => isOnline && setShowQuickActions(true)}
-      onMouseLeave={() => {
-        setShowQuickActions(false);
-        setShowActionMenu(false);
-        setAnchorEl(null);
-      }}
     >
       {/* Enhanced Status Indicator */}
       <Box
@@ -1154,333 +1162,6 @@ const DeviceCard = ({ device, onDeviceClick, onQuickAction, selected, onSelect }
           </Box>
         )}
 
-        {/* Enhanced Quick Actions Overlay */}
-        {showQuickActions && device.isOnline && (
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: isDark 
-                ? 'linear-gradient(135deg, rgba(0,0,0,0.95) 0%, rgba(26, 26, 26, 0.98) 50%, rgba(0,0,0,0.95) 100%)'
-                : 'linear-gradient(135deg, rgba(0,0,0,0.92) 0%, rgba(33, 33, 33, 0.95) 50%, rgba(0,0,0,0.92) 100%)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: 2,
-              p: 3,
-              borderRadius: 2,
-              zIndex: 10,
-              backdropFilter: 'blur(12px)',
-              border: isDark 
-                ? '1px solid rgba(255, 255, 255, 0.1)' 
-                : '1px solid rgba(255, 255, 255, 0.2)',
-              boxShadow: isDark 
-                ? '0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1)' 
-                : '0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
-              animation: 'fadeInScale 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-              '@keyframes fadeInScale': {
-                '0%': {
-                  opacity: 0,
-                  transform: 'scale(0.9)',
-                },
-                '100%': {
-                  opacity: 1,
-                  transform: 'scale(1)',
-                },
-              },
-              '&::before': {
-                content: '""',
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: isDark 
-                  ? 'radial-gradient(circle at 50% 50%, rgba(25, 118, 210, 0.1) 0%, transparent 70%)' 
-                  : 'radial-gradient(circle at 50% 50%, rgba(25, 118, 210, 0.05) 0%, transparent 70%)',
-                pointerEvents: 'none',
-                borderRadius: 2,
-              },
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Enhanced Title */}
-            <Typography 
-              variant="h5" 
-              sx={{ 
-                mb: 3, 
-                textAlign: 'center',
-                fontWeight: 700,
-                color: 'white',
-                textShadow: '0 2px 8px rgba(0, 0, 0, 0.5)',
-                letterSpacing: '1px',
-                position: 'relative',
-                '&::after': {
-                  content: '""',
-                  position: 'absolute',
-                  bottom: -8,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: 40,
-                  height: 2,
-                  background: 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%)',
-                  borderRadius: 1,
-                },
-              }}
-            >
-              Quick Actions
-            </Typography>
-            
-            {/* Enhanced Quick Action Buttons Grid */}
-            <Box sx={{ 
-              display: 'grid', 
-              gridTemplateColumns: 'repeat(3, 1fr)', 
-              gap: 2, 
-              width: '100%',
-              maxWidth: 280,
-            }}>
-              {/* Lock Screen */}
-              <Tooltip title="Lock Screen" placement="top">
-                <IconButton
-                  size="large"
-                  onClick={() => onQuickAction(device, 'lock')}
-                  sx={{ 
-                    width: 64,
-                    height: 64,
-                    background: 'linear-gradient(135deg, #1976d2 0%, #1565c0 100%)',
-                    color: 'white',
-                    boxShadow: '0 4px 15px rgba(25, 118, 210, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2)',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': { 
-                      background: 'linear-gradient(135deg, #1565c0 0%, #0d47a1 100%)',
-                      transform: 'translateY(-4px) scale(1.05)',
-                      boxShadow: '0 8px 25px rgba(25, 118, 210, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3)',
-                    },
-                    '&:active': {
-                      transform: 'translateY(-2px) scale(1.02)',
-                    },
-                  }}
-                >
-                  <PowerOffIcon sx={{ fontSize: 28 }} />
-                </IconButton>
-              </Tooltip>
-
-              {/* Show Message */}
-              <Tooltip title="Send Message" placement="top">
-                <IconButton
-                  size="large"
-                  onClick={() => onQuickAction(device, 'show_message')}
-                  sx={{ 
-                    width: 64,
-                    height: 64,
-                    background: 'linear-gradient(135deg, #0288d1 0%, #0277bd 100%)',
-                    color: 'white',
-                    boxShadow: '0 4px 15px rgba(2, 136, 209, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2)',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': { 
-                      background: 'linear-gradient(135deg, #0277bd 0%, #01579b 100%)',
-                      transform: 'translateY(-4px) scale(1.05)',
-                      boxShadow: '0 8px 25px rgba(2, 136, 209, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3)',
-                    },
-                    '&:active': {
-                      transform: 'translateY(-2px) scale(1.02)',
-                    },
-                  }}
-                >
-                  <MessageIcon sx={{ fontSize: 28 }} />
-                </IconButton>
-              </Tooltip>
-
-              {/* View Screen */}
-              <Tooltip title="View Screen" placement="top">
-                <IconButton
-                  size="large"
-                  onClick={() => onQuickAction(device, 'view_screen')}
-                  sx={{ 
-                    width: 64,
-                    height: 64,
-                    background: 'linear-gradient(135deg, #e91e63 0%, #c2185b 100%)',
-                    color: 'white',
-                    boxShadow: '0 4px 15px rgba(233, 30, 99, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2)',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': { 
-                      background: 'linear-gradient(135deg, #c2185b 0%, #880e4f 100%)',
-                      transform: 'translateY(-4px) scale(1.05)',
-                      boxShadow: '0 8px 25px rgba(233, 30, 99, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3)',
-                    },
-                    '&:active': {
-                      transform: 'translateY(-2px) scale(1.02)',
-                    },
-                  }}
-                >
-                  <VisibilityIcon sx={{ fontSize: 28 }} />
-                </IconButton>
-              </Tooltip>
-
-              {/* Kill Chrome */}
-              <Tooltip title="Kill Chrome" placement="bottom">
-                <IconButton
-                  size="large"
-                  onClick={() => onQuickAction(device, 'kill_chrome')}
-                  sx={{ 
-                    width: 64,
-                    height: 64,
-                    background: 'linear-gradient(135deg, #f44336 0%, #d32f2f 100%)',
-                    color: 'white',
-                    boxShadow: '0 4px 15px rgba(244, 67, 54, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2)',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': { 
-                      background: 'linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%)',
-                      transform: 'translateY(-4px) scale(1.05)',
-                      boxShadow: '0 8px 25px rgba(244, 67, 54, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3)',
-                    },
-                    '&:active': {
-                      transform: 'translateY(-2px) scale(1.02)',
-                    },
-                  }}
-                >
-                  <DeleteIcon sx={{ fontSize: 28 }} />
-                </IconButton>
-              </Tooltip>
-
-              {/* Block Chrome */}
-              <Tooltip title="Block Chrome" placement="bottom">
-                <IconButton
-                  size="large"
-                  onClick={() => onQuickAction(device, 'block_chrome')}
-                  sx={{ 
-                    width: 64,
-                    height: 64,
-                    background: 'linear-gradient(135deg, #ff9800 0%, #f57c00 100%)',
-                    color: 'white',
-                    boxShadow: '0 4px 15px rgba(255, 152, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2)',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': { 
-                      background: 'linear-gradient(135deg, #f57c00 0%, #ef6c00 100%)',
-                      transform: 'translateY(-4px) scale(1.05)',
-                      boxShadow: '0 8px 25px rgba(255, 152, 0, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3)',
-                    },
-                    '&:active': {
-                      transform: 'translateY(-2px) scale(1.02)',
-                    },
-                  }}
-                >
-                  <BlockIcon sx={{ fontSize: 28 }} />
-                </IconButton>
-              </Tooltip>
-
-              {/* Shutdown */}
-              <Tooltip title="Shutdown" placement="bottom">
-                <IconButton
-                  size="large"
-                  onClick={() => onQuickAction(device, 'shutdown')}
-                  sx={{ 
-                    width: 64,
-                    height: 64,
-                    background: 'linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%)',
-                    color: 'white',
-                    boxShadow: '0 4px 15px rgba(211, 47, 47, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2)',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': { 
-                      background: 'linear-gradient(135deg, #b71c1c 0%, #8e0000 100%)',
-                      transform: 'translateY(-4px) scale(1.05)',
-                      boxShadow: '0 8px 25px rgba(211, 47, 47, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3)',
-                    },
-                    '&:active': {
-                      transform: 'translateY(-2px) scale(1.02)',
-                    },
-                  }}
-                >
-                  <PowerSettingsNewIcon sx={{ fontSize: 28 }} />
-                </IconButton>
-              </Tooltip>
-            </Box>
-
-            {/* Close Hint */}
-            <Typography 
-              variant="caption" 
-              sx={{ 
-                mt: 2,
-                color: 'rgba(255, 255, 255, 0.6)',
-                fontSize: '0.75rem',
-                textAlign: 'center',
-                fontStyle: 'italic',
-              }}
-            >
-              Click outside to close
-            </Typography>
-          </Box>
-        )}
-
-        {/* Action Menu Popover */}
-        {device.isOnline && (
-          <Popover
-            open={showActionMenu}
-            anchorEl={anchorEl}
-            onClose={() => {
-              setShowActionMenu(false);
-              setAnchorEl(null);
-            }}
-            anchorOrigin={{
-              vertical: 'bottom',
-              horizontal: 'right',
-            }}
-            transformOrigin={{
-              vertical: 'top',
-              horizontal: 'right',
-            }}
-            sx={{ zIndex: 1000 }}
-          >
-            <Box sx={{ p: 1, minWidth: 200 }}>
-              <Typography variant="subtitle2" sx={{ p: 1, fontWeight: 600, borderBottom: '1px solid', borderColor: 'divider' }}>
-                Device Actions
-              </Typography>
-              
-              <List dense>
-                <ListItem button onClick={() => { onQuickAction(device, 'view_screen'); setShowActionMenu(false); setAnchorEl(null); }}>
-                  <ListItemIcon><VisibilityIcon color="secondary" /></ListItemIcon>
-                  <ListItemText primary="View Screen" />
-                </ListItem>
-                <ListItem button onClick={() => { onQuickAction(device, 'lock'); setShowActionMenu(false); setAnchorEl(null); }}>
-                  <ListItemIcon><PowerOffIcon color="primary" /></ListItemIcon>
-                  <ListItemText primary="Lock Screen" />
-                </ListItem>
-                <ListItem button onClick={() => { onQuickAction(device, 'show_message'); setShowActionMenu(false); setAnchorEl(null); }}>
-                  <ListItemIcon><MessageIcon color="info" /></ListItemIcon>
-                  <ListItemText primary="Send Message" />
-                </ListItem>
-                <ListItem button onClick={() => { onQuickAction(device, 'shutdown'); setShowActionMenu(false); setAnchorEl(null); }}>
-                  <ListItemIcon><PowerSettingsNewIcon color="error" /></ListItemIcon>
-                  <ListItemText primary="Shutdown" />
-                </ListItem>
-                <Divider />
-                <ListItem button onClick={() => { onQuickAction(device, 'kill_chrome'); setShowActionMenu(false); setAnchorEl(null); }}>
-                  <ListItemIcon><DeleteIcon color="error" /></ListItemIcon>
-                  <ListItemText primary="Kill Chrome" />
-                </ListItem>
-                <ListItem button onClick={() => { onQuickAction(device, 'block_chrome'); setShowActionMenu(false); setAnchorEl(null); }}>
-                  <ListItemIcon><BlockIcon color="warning" /></ListItemIcon>
-                  <ListItemText primary="Block Chrome" />
-                </ListItem>
-                <Divider />
-                <ListItem button onClick={() => { onDeviceClick(device); setShowActionMenu(false); setAnchorEl(null); }}>
-                  <ListItemIcon><SettingsIcon color="action" /></ListItemIcon>
-                  <ListItemText primary="Full Details" />
-                </ListItem>
-              </List>
-            </Box>
-          </Popover>
-        )}
       </CardContent>
     </Card>
   );
@@ -2182,33 +1863,14 @@ function DashboardShell({ onLogout, role }) {
   };
 
   const handleSendMessageAll = async () => {
-    try {
-      const onlineDevices = devices.filter(d => d.isOnline);
-      if (onlineDevices.length === 0) {
-        handleNotification('error', 'No online devices to send message to', 'error');
-        return;
-      }
-
-      const message = prompt('Enter message to send to all devices:');
-      if (!message) return;
-
-      const title = prompt('Enter message title (optional):') || 'Lab Monitor Message';
-
-      const response = await fetch('/api/devices/broadcast/send_message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, title })
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        handleNotification('success', `Message sent to ${data.count} devices`, 'success');
-      } else {
-        handleNotification('error', 'Failed to send message', 'error');
-      }
-    } catch (error) {
-      handleNotification('error', `Error sending message: ${error.message}`, 'error');
+    const onlineDevices = devices.filter(d => d.isOnline);
+    if (onlineDevices.length === 0) {
+      handleNotification('error', 'No online devices to send message to', 'error');
+      return;
     }
+    
+    handleNotification('info', `Opening message dialog for ${onlineDevices.length} online devices`, 'info');
+    setShowBroadcastModal(true);
   };
 
   // Exam Mode toggle functions
@@ -2287,20 +1949,40 @@ function DashboardShell({ onLogout, role }) {
   }, [lastRefreshTime]);
 
   // Enhanced command handling
-  const handleBroadcastSend = async (command, msg) => {
+  const handleBroadcastSend = async (command, msg, title = 'Lab Monitor Message') => {
     try {
-      const response = await fetch('/api/devices/broadcast', {
+      let endpoint = '';
+      let body = {};
+      
+      if (command === 'show_message') {
+        endpoint = '/api/devices/broadcast/send_message';
+        body = { 
+          message: msg, 
+          title: title 
+        };
+      } else {
+        endpoint = '/api/devices/broadcast';
+        body = { command, message: msg };
+      }
+      
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command, message: msg })
+        body: JSON.stringify(body)
       });
       
       if (response.ok) {
-        handleNotification('success', 'Broadcast command sent successfully!', 'success');
-
+        const data = await response.json();
+        if (command === 'show_message') {
+          handleNotification('success', `Message sent to ${data.count} devices`, 'success');
+        } else {
+          handleNotification('success', 'Broadcast command sent successfully!', 'success');
+        }
+      } else {
+        handleNotification('error', 'Failed to send broadcast command', 'error');
       }
-    } catch {
-      handleNotification('error', 'Failed to send broadcast command', 'error');
+    } catch (error) {
+      handleNotification('error', `Failed to send broadcast command: ${error.message}`, 'error');
     }
   };
 
@@ -2795,6 +2477,15 @@ function DashboardShell({ onLogout, role }) {
             >
               Export Report
             </Button>
+            <Button
+              variant="contained"
+              color="secondary"
+              startIcon={<ScreenShare />}
+              onClick={() => setShowBroadcastModal(true)}
+              sx={{ borderRadius: 2 }}
+            >
+              Screen Broadcast
+            </Button>
           </Box>
         </Box>
 
@@ -3071,10 +2762,17 @@ function DashboardShell({ onLogout, role }) {
         />
       )}
 
-      <BroadcastMessageModal
+      <BroadcastModal
         open={showBroadcastModal}
-        onClose={() => setShowBroadcastModal(false)}
-        onSend={handleBroadcastSend}
+        onClose={() => {
+          setShowBroadcastModal(false);
+        }}
+        onStartBroadcast={(data) => {
+          handleNotification('broadcast', `Broadcast started to ${data.deviceCount} devices`, 'success');
+        }}
+        onStopBroadcast={(data) => {
+          handleNotification('broadcast', 'Broadcast stopped successfully', 'info');
+        }}
       />
 
       <ScreenSharingModal

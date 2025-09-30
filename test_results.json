@@ -1,0 +1,77 @@
+{
+  "timestamp": "2025-08-10T14:50:56.386892",
+  "summary": {
+    "total": 11,
+    "passed": 8,
+    "failed": 3,
+    "success_rate": 72.72727272727273
+  },
+  "results": [
+    {
+      "test": "Backend Health",
+      "success": true,
+      "message": "Status: healthy, Uptime: 13s",
+      "timestamp": "2025-08-10T14:50:55.915758"
+    },
+    {
+      "test": "Authentication",
+      "success": true,
+      "message": "Logged in as admin",
+      "timestamp": "2025-08-10T14:50:56.209200"
+    },
+    {
+      "test": "Devices Endpoint",
+      "success": true,
+      "message": "Found 31 devices, 0 online",
+      "timestamp": "2025-08-10T14:50:56.236999"
+    },
+    {
+      "test": "Settings Endpoint",
+      "success": true,
+      "message": "Version: 2.1.0",
+      "timestamp": "2025-08-10T14:50:56.240488"
+    },
+    {
+      "test": "Logs Endpoint",
+      "success": true,
+      "message": "Found 100 log entries",
+      "timestamp": "2025-08-10T14:50:56.263651"
+    },
+    {
+      "test": "Exam Mode Toggle",
+      "success": true,
+      "message": "Enabled: False, Devices: [{'deviceId': '68835899b1bd6faf7eaae88d', 'success': True, 'command': {'deviceId': '68835899b1bd6faf7eaae88d', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d75', 'createdAt': '2025-08-10T09:20:56.280Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '688364859cf5ce9a294d028d', 'success': True, 'command': {'deviceId': '688364859cf5ce9a294d028d', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d7a', 'createdAt': '2025-08-10T09:20:56.291Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6883c26c0a85c3e0ee85d702', 'success': True, 'command': {'deviceId': '6883c26c0a85c3e0ee85d702', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d7f', 'createdAt': '2025-08-10T09:20:56.292Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '688537b9be4702b29bf145a5', 'success': True, 'command': {'deviceId': '688537b9be4702b29bf145a5', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d84', 'createdAt': '2025-08-10T09:20:56.296Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '68853852be4702b29bf155e0', 'success': True, 'command': {'deviceId': '68853852be4702b29bf155e0', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d89', 'createdAt': '2025-08-10T09:20:56.297Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6885434ebe4702b29bf469ff', 'success': True, 'command': {'deviceId': '6885434ebe4702b29bf469ff', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d8e', 'createdAt': '2025-08-10T09:20:56.302Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '68854533be4702b29bf5092e', 'success': True, 'command': {'deviceId': '68854533be4702b29bf5092e', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d93', 'createdAt': '2025-08-10T09:20:56.303Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6885ddcaf841c5d713bd4da3', 'success': True, 'command': {'deviceId': '6885ddcaf841c5d713bd4da3', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d98', 'createdAt': '2025-08-10T09:20:56.305Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6885e3c7ed5aae72b28aca0f', 'success': True, 'command': {'deviceId': '6885e3c7ed5aae72b28aca0f', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75d9d', 'createdAt': '2025-08-10T09:20:56.307Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6885e6539b79042209044d06', 'success': True, 'command': {'deviceId': '6885e6539b79042209044d06', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75da2', 'createdAt': '2025-08-10T09:20:56.308Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6885e7129aeace80e111d9df', 'success': True, 'command': {'deviceId': '6885e7129aeace80e111d9df', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75da7', 'createdAt': '2025-08-10T09:20:56.309Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6885e7936ad67f1b88c81f4e', 'success': True, 'command': {'deviceId': '6885e7936ad67f1b88c81f4e', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dac', 'createdAt': '2025-08-10T09:20:56.311Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6885e842c34fd5a22b888193', 'success': True, 'command': {'deviceId': '6885e842c34fd5a22b888193', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75db1', 'createdAt': '2025-08-10T09:20:56.312Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6886250df5d2debc780e58a3', 'success': True, 'command': {'deviceId': '6886250df5d2debc780e58a3', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75db6', 'createdAt': '2025-08-10T09:20:56.313Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '68872b45d4460a9d7b193fad', 'success': True, 'command': {'deviceId': '68872b45d4460a9d7b193fad', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dbb', 'createdAt': '2025-08-10T09:20:56.316Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '688794dd59067aedbbd39ea9', 'success': True, 'command': {'deviceId': '688794dd59067aedbbd39ea9', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dc0', 'createdAt': '2025-08-10T09:20:56.318Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '68879559511bb46fcddf23b8', 'success': True, 'command': {'deviceId': '68879559511bb46fcddf23b8', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dc5', 'createdAt': '2025-08-10T09:20:56.319Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '68879af4511bb46fcddf23da', 'success': True, 'command': {'deviceId': '68879af4511bb46fcddf23da', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dca', 'createdAt': '2025-08-10T09:20:56.321Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '68879e17ad7efdd29403ceee', 'success': True, 'command': {'deviceId': '68879e17ad7efdd29403ceee', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dcf', 'createdAt': '2025-08-10T09:20:56.322Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6887bbbd322f5af6c1c5ddf4', 'success': True, 'command': {'deviceId': '6887bbbd322f5af6c1c5ddf4', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dd4', 'createdAt': '2025-08-10T09:20:56.323Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6889220a4e546dac3434f654', 'success': True, 'command': {'deviceId': '6889220a4e546dac3434f654', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dd9', 'createdAt': '2025-08-10T09:20:56.324Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '688922414e546dac34351792', 'success': True, 'command': {'deviceId': '688922414e546dac34351792', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dde', 'createdAt': '2025-08-10T09:20:56.325Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '688da2b1f67175d84b8a97db', 'success': True, 'command': {'deviceId': '688da2b1f67175d84b8a97db', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75de3', 'createdAt': '2025-08-10T09:20:56.326Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6890619664b2539028b642ad', 'success': True, 'command': {'deviceId': '6890619664b2539028b642ad', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75de8', 'createdAt': '2025-08-10T09:20:56.328Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6890644ba5bbe3bafe906e23', 'success': True, 'command': {'deviceId': '6890644ba5bbe3bafe906e23', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75ded', 'createdAt': '2025-08-10T09:20:56.329Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '68906c7960ef14de0d62f60a', 'success': True, 'command': {'deviceId': '68906c7960ef14de0d62f60a', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75df2', 'createdAt': '2025-08-10T09:20:56.331Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6895a8fcf10ca3945e38ee5a', 'success': True, 'command': {'deviceId': '6895a8fcf10ca3945e38ee5a', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75df7', 'createdAt': '2025-08-10T09:20:56.334Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '689724cf5badef27736223d9', 'success': True, 'command': {'deviceId': '689724cf5badef27736223d9', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75dfc', 'createdAt': '2025-08-10T09:20:56.335Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6898605df59f7bc2c10f8027', 'success': True, 'command': {'deviceId': '6898605df59f7bc2c10f8027', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75e01', 'createdAt': '2025-08-10T09:20:56.336Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6898605df59f7bc2c10f83b8', 'success': True, 'command': {'deviceId': '6898605df59f7bc2c10f83b8', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75e06', 'createdAt': '2025-08-10T09:20:56.337Z', '__v': 0}, 'action': 'disabled'}, {'deviceId': '6898605df59f7bc2c10f83bf', 'success': True, 'command': {'deviceId': '6898605df59f7bc2c10f83bf', 'command': 'stop_exam_mode', 'params': {'examName': 'Exam Mode'}, 'status': 'pending', '_id': '689864786690b16975e75e0b', 'createdAt': '2025-08-10T09:20:56.338Z', '__v': 0}, 'action': 'disabled'}]",
+      "timestamp": "2025-08-10T14:50:56.341371"
+    },
+    {
+      "test": "Device Commands",
+      "success": false,
+      "message": "No online devices found",
+      "timestamp": "2025-08-10T14:50:56.354788"
+    },
+    {
+      "test": "Screen Viewing",
+      "success": false,
+      "message": "No online devices found",
+      "timestamp": "2025-08-10T14:50:56.366937"
+    },
+    {
+      "test": "Frontend Accessibility",
+      "success": false,
+      "message": "Error: HTTPConnectionPool(host='127.0.0.1', port=5173): Max retries exceeded with url: / (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x106746810>: Failed to establish a new connection: [Errno 61] Connection refused'))",
+      "timestamp": "2025-08-10T14:50:56.368020"
+    },
+    {
+      "test": "WebSocket Server",
+      "success": true,
+      "message": "WebSocket server is accessible",
+      "timestamp": "2025-08-10T14:50:56.376686"
+    },
+    {
+      "test": "Bulk Operations",
+      "success": true,
+      "message": "Bulk operations endpoint accessible",
+      "timestamp": "2025-08-10T14:50:56.386249"
+    }
+  ]
+}

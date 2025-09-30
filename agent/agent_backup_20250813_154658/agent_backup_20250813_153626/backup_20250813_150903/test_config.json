@@ -1,0 +1,13 @@
+{
+    "BACKEND_URL": "http://localhost:4000/api",
+    "LAB_NAME": "Test Lab",
+    "REPORT_INTERVAL": 30,
+    "COMMAND_POLL_INTERVAL": 5,
+    "LOG_LEVEL": "DEBUG",
+    "RETRY_ATTEMPTS": 3,
+    "RETRY_DELAY": 2,
+    "AUTO_DISCOVER_BACKEND": true,
+    "MDNS_DISCOVERY_ENABLED": true,
+    "OFFLINE_MODE": true,
+    "HEARTBEAT_INTERVAL": 60
+}

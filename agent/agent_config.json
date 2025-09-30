@@ -1,0 +1,8 @@
+{
+    "BACKEND_URL": "http://192.0.0.2:4000/api",
+    "DEVICE_NAME": "Abhays-Laptop",
+    "LAB_NAME": "default",
+    "LOG_LEVEL": "DEBUG",
+    "REPORT_INTERVAL": 10,
+    "OFFLINE_MODE": false
+}

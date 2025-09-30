@@ -23,8 +23,9 @@ const Device = require('./models/Device');
 const Log = require('./models/Log');
 const Settings = require('./models/Settings');
 
-// Import WebSocket server
+// Import WebSocket servers
 const ScreenshotWebSocketServer = require('./websocket-server');
+const WebRTCSignalingServer = require('./webrtc-server');
 
 // Create Express app
 const app = express();
@@ -366,12 +367,17 @@ const startServer = async () => {
     // Initialize database
     await initializeDatabase();
     
+        // Initialize WebSocket servers
+    new ScreenshotWebSocketServer(server);
+    new WebRTCSignalingServer(server);
+    
     // Start HTTP server
     server.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 LabMonitor backend server running on port ${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
       console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
-      console.log(`🌐 WebSocket server: ws://localhost:${PORT}/ws`);
+      console.log(`🌐 Screenshot WebSocket: ws://localhost:${PORT}/ws`);
+      console.log(`📡 WebRTC Signaling: ws://localhost:${PORT}/webrtc`);
       
       if (process.env.NODE_ENV === 'development') {
         console.log(`📝 API Documentation: http://localhost:${PORT}/api/health`);

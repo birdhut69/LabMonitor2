@@ -10,6 +10,8 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+backend/.env
+frontend/.env
 
 # Logs
 logs
@@ -51,7 +53,7 @@ jspm_packages/
 .parcel-cache
 
 # next.js build output
-.next
+next
 
 # nuxt.js build output
 .nuxt
@@ -72,7 +74,7 @@ jspm_packages/
 .tern-port
 
 # Stores VSCode versions used for testing VSCode extensions
-.vscode-test
+vscode-test
 
 # OS generated files
 .DS_Store
@@ -84,7 +86,7 @@ ehthumbs.db
 Thumbs.db
 
 # IDE files
-.vscode/
+vscode/
 .idea/
 *.swp
 *.swo
@@ -110,6 +112,7 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+venv/
 
 # Agent specific
 lab_agent_config.json
@@ -117,4 +120,5 @@ lab_agent_config.json
 
 # Build outputs
 dist/
-build/ backend/screenshots/
+build/
+backend/screenshots/

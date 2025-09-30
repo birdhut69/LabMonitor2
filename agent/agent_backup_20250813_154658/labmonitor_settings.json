@@ -1,0 +1,10 @@
+{
+  "device_id": null,
+  "is_running": false,
+  "offline_mode": false,
+  "exam_mode_active": false,
+  "screen_viewing_active": false,
+  "broadcast_mode_active": false,
+  "blocked_processes": [],
+  "allowed_websites": []
+}

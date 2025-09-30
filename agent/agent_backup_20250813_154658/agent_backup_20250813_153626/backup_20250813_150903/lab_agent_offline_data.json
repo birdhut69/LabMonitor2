@@ -1,0 +1,510 @@
+{
+  "status_updates": [
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "status": {
+        "status": "On",
+        "cpu": 24.5,
+        "memory": 84.7,
+        "diskUsage": 4.6,
+        "networkStats": {
+          "bytesSent": 700865536,
+          "bytesReceived": 4092122112,
+          "packetsSent": 3248423,
+          "packetsReceived": 10307633
+        },
+        "uptime": 344419,
+        "processes": [
+          {
+            "name": "kernel_task",
+            "pid": 0,
+            "cpu": 9.4,
+            "memory": 0,
+            "status": "running"
+          },
+          {
+            "name": "launchd",
+            "pid": 1,
+            "cpu": 0.7,
+            "memory": 0.08602142333984375,
+            "status": "running"
+          },
+          {
+            "name": "keyboardservicesd",
+            "pid": 115,
+            "cpu": 0,
+            "memory": 0.06999969482421875,
+            "status": "running"
+          },
+          {
+            "name": "inputanalyticsd",
+            "pid": 167,
+            "cpu": 0,
+            "memory": 0.05893707275390625,
+            "status": "running"
+          },
+          {
+            "name": "XprotectService",
+            "pid": 179,
+            "cpu": 0,
+            "memory": 0.067138671875,
+            "status": "running"
+          },
+          {
+            "name": "diskimagesiod",
+            "pid": 181,
+            "cpu": 0,
+            "memory": 0.03662109375,
+            "status": "running"
+          },
+          {
+            "name": "PlugInLibraryService",
+            "pid": 189,
+            "cpu": 0,
+            "memory": 0.019073486328125,
+            "status": "running"
+          },
+          {
+            "name": "PlugInLibraryService",
+            "pid": 190,
+            "cpu": 0,
+            "memory": 0.019073486328125,
+            "status": "running"
+          },
+          {
+            "name": "PlugInLibraryService",
+            "pid": 191,
+            "cpu": 0,
+            "memory": 0.0194549560546875,
+            "status": "running"
+          },
+          {
+            "name": "PlugInLibraryService",
+            "pid": 192,
+            "cpu": 0,
+            "memory": 0.019073486328125,
+            "status": "running"
+          },
+          {
+            "name": "PlugInLibraryService",
+            "pid": 204,
+            "cpu": 0,
+            "memory": 0.019073486328125,
+            "status": "running"
+          },
+          {
+            "name": "MTLAssetUpgraderD",
+            "pid": 205,
+            "cpu": 0,
+            "memory": 0.04940032958984375,
+            "status": "running"
+          },
+          {
+            "name": "networkserviceproxy",
+            "pid": 206,
+            "cpu": 0,
+            "memory": 0.0919342041015625,
+            "status": "running"
+          },
+          {
+            "name": "linkd",
+            "pid": 207,
+            "cpu": 0.2,
+            "memory": 0.11463165283203125,
+            "status": "running"
+          },
+          {
+            "name": "MENotificationAgent",
+            "pid": 208,
+            "cpu": 0,
+            "memory": 0.042724609375,
+            "status": "running"
+          },
+          {
+            "name": "siriknowledged",
+            "pid": 209,
+            "cpu": 0,
+            "memory": 0.09517669677734375,
+            "status": "running"
+          },
+          {
+            "name": "neagent",
+            "pid": 213,
+            "cpu": 0,
+            "memory": 0.06275177001953125,
+            "status": "running"
+          },
+          {
+            "name": "com.apple.geod",
+            "pid": 215,
+            "cpu": 0,
+            "memory": 0.07839202880859375,
+            "status": "running"
+          },
+          {
+            "name": "secinitd",
+            "pid": 216,
+            "cpu": 0,
+            "memory": 0.05512237548828125,
+            "status": "running"
+          },
+          {
+            "name": "cfprefsd",
+            "pid": 217,
+            "cpu": 0,
+            "memory": 0.02079010009765625,
+            "status": "running"
+          },
+          {
+            "name": "trustd",
+            "pid": 218,
+            "cpu": 0,
+            "memory": 0.0560760498046875,
+            "status": "running"
+          },
+          {
+            "name": "trustdFileHelper",
+            "pid": 219,
+            "cpu": 0,
+            "memory": 0.037384033203125,
+            "status": "running"
+          },
+          {
+            "name": "containermanagerd",
+            "pid": 220,
+            "cpu": 0,
+            "memory": 0.032806396484375,
+            "status": "running"
+          },
+          {
+            "name": "com.apple.geod",
+            "pid": 221,
+            "cpu": 0,
+            "memory": 0.0759124755859375,
+            "status": "running"
+          },
+          {
+            "name": "com.apple.geod",
+            "pid": 222,
+            "cpu": 0,
+            "memory": 0.075531005859375,
+            "status": "running"
+          },
+          {
+            "name": "secinitd",
+            "pid": 223,
+            "cpu": 0,
+            "memory": 0.05512237548828125,
+            "status": "running"
+          },
+          {
+            "name": "secinitd",
+            "pid": 224,
+            "cpu": 0,
+            "memory": 0.05512237548828125,
+            "status": "running"
+          },
+          {
+            "name": "cfprefsd",
+            "pid": 225,
+            "cpu": 0,
+            "memory": 0.020599365234375,
+            "status": "running"
+          },
+          {
+            "name": "containermanagerd",
+            "pid": 226,
+            "cpu": 0,
+            "memory": 0.032806396484375,
+            "status": "running"
+          },
+          {
+            "name": "ContainerMetadataExtractor",
+            "pid": 227,
+            "cpu": 0,
+            "memory": 0.0652313232421875,
+            "status": "running"
+          },
+          {
+            "name": "trustd",
+            "pid": 228,
+            "cpu": 0,
+            "memory": 0.05626678466796875,
+            "status": "running"
+          },
+          {
+            "name": "containermanagerd",
+            "pid": 229,
+            "cpu": 0,
+            "memory": 0.032806396484375,
+            "status": "running"
+          },
+          {
+            "name": "SetStoreUpdateService",
+            "pid": 230,
+            "cpu": 0,
+            "memory": 0.05702972412109375,
+            "status": "running"
+          },
+          {
+            "name": "AssetCacheLocatorService",
+            "pid": 242,
+            "cpu": 0,
+            "memory": 0.034332275390625,
+            "status": "running"
+          },
+          {
+            "name": "adid",
+            "pid": 244,
+            "cpu": 0,
+            "memory": 0.02231597900390625,
+            "status": "running"
+          },
+          {
+            "name": "systemsoundserverd",
+            "pid": 245,
+            "cpu": 0,
+            "memory": 0.05664825439453125,
+            "status": "running"
+          },
+          {
+            "name": "AudioComponentRegistrar",
+            "pid": 246,
+            "cpu": 0,
+            "memory": 0.03528594970703125,
+            "status": "running"
+          },
+          {
+            "name": "com.apple.audio.SandboxHelper",
+            "pid": 248,
+            "cpu": 0,
+            "memory": 0.02574920654296875,
+            "status": "running"
+          },
+          {
+            "name": "com.apple.siri.embeddedspeech",
+            "pid": 249,
+            "cpu": 0,
+            "memory": 0.0732421875,
+            "status": "running"
+          },
+          {
+            "name": "rtcreportingd",
+            "pid": 250,
+            "cpu": 0,
+            "memory": 0.0446319580078125,
+            "status": "running"
+          },
+          {
+            "name": "CloudTelemetryService",
+            "pid": 252,
+            "cpu": 0,
+            "memory": 0.0446319580078125,
+            "status": "running"
+          },
+          {
+            "name": "osanalyticshelper",
+            "pid": 253,
+            "cpu": 0,
+            "memory": 0.04253387451171875,
+            "status": "running"
+          },
+          {
+            "name": "nesessionmanager",
+            "pid": 265,
+            "cpu": 0,
+            "memory": 0.045013427734375,
+            "status": "running"
+          },
+          {
+            "name": "sysextd",
+            "pid": 266,
+            "cpu": 0,
+            "memory": 0.049591064453125,
+            "status": "running"
+          },
+          {
+            "name": "axassetsd",
+            "pid": 302,
+            "cpu": 0,
+            "memory": 0.0698089599609375,
+            "status": "running"
+          },
+          {
+            "name": "extensionkitservice",
+            "pid": 303,
+            "cpu": 0,
+            "memory": 0.06427764892578125,
+            "status": "running"
+          },
+          {
+            "name": "com.apple.audio.ComponentTagHelper",
+            "pid": 304,
+            "cpu": 0,
+            "memory": 0.0244140625,
+            "status": "running"
+          },
+          {
+            "name": "csnameddatad",
+            "pid": 351,
+            "cpu": 0,
+            "memory": 0.018310546875,
+            "status": "running"
+          },
+          {
+            "name": "stable",
+            "pid": 362,
+            "cpu": 2.6,
+            "memory": 1.0515213012695312,
+            "status": "running"
+          },
+          {
+            "name": "XprotectService",
+            "pid": 363,
+            "cpu": 0,
+            "memory": 0.05092620849609375,
+            "status": "running"
+          }
+        ],
+        "blocklist": [],
+        "procList": [],
+        "examMode": true,
+        "offlineMode": true
+      },
+      "timestamp": "2025-08-10T14:37:47.689949"
+    }
+  ],
+  "activity_logs": [
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "error",
+      "message": "Failed to shutdown: Command '['sudo', 'shutdown', '-h', 'now']' returned non-zero exit status 1.",
+      "details": {
+        "action": "shutdown",
+        "error": "Command '['sudo', 'shutdown', '-h', 'now']' returned non-zero exit status 1."
+      },
+      "timestamp": "2025-08-05T11:20:30.202841"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Exam mode started: Test Exam",
+      "details": {
+        "exam_name": "Test Exam",
+        "settings": {
+          "blockInternet": true,
+          "blockUSB": true,
+          "blockPrinting": true,
+          "lockScreens": false,
+          "blockApplications": [],
+          "allowApplications": [],
+          "preventLogout": true,
+          "disableTaskManager": true,
+          "disableAltTab": true,
+          "monitorScreens": false,
+          "preventScreenshot": true,
+          "disableRightClick": true
+        }
+      },
+      "timestamp": "2025-08-05T11:20:30.209881"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Killed unauthorized browser: chrome_crashpad_handler",
+      "details": {
+        "action": "kill_unauthorized_browser",
+        "browser": "chrome_crashpad_handler"
+      },
+      "timestamp": "2025-08-05T11:20:30.236848"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Exam mode stopped",
+      "details": {
+        "action": "stop_exam_mode"
+      },
+      "timestamp": "2025-08-05T11:20:30.238840"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Exam mode started: Feature Test Exam",
+      "details": {
+        "exam_name": "Feature Test Exam",
+        "settings": {
+          "blockInternet": true,
+          "blockUSB": true,
+          "blockPrinting": true,
+          "lockScreens": false,
+          "blockApplications": [],
+          "allowApplications": [],
+          "preventLogout": true,
+          "disableTaskManager": true,
+          "disableAltTab": true,
+          "monitorScreens": false,
+          "preventScreenshot": true,
+          "disableRightClick": true
+        }
+      },
+      "timestamp": "2025-08-05T11:20:30.241406"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Killed unauthorized browser: chrome_crashpad_handler",
+      "details": {
+        "action": "kill_unauthorized_browser",
+        "browser": "chrome_crashpad_handler"
+      },
+      "timestamp": "2025-08-05T11:20:30.268206"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Exam mode stopped",
+      "details": {
+        "action": "stop_exam_mode"
+      },
+      "timestamp": "2025-08-05T11:20:31.287322"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Exam mode started: Feature Test Exam",
+      "details": {
+        "exam_name": "Feature Test Exam",
+        "settings": {
+          "blockInternet": true,
+          "blockUSB": true,
+          "blockPrinting": true,
+          "lockScreens": false,
+          "blockApplications": [],
+          "allowApplications": [],
+          "preventLogout": true,
+          "disableTaskManager": true,
+          "disableAltTab": true,
+          "monitorScreens": false,
+          "preventScreenshot": true,
+          "disableRightClick": true
+        }
+      },
+      "timestamp": "2025-08-05T11:20:31.292159"
+    },
+    {
+      "deviceId": "6883c26c0a85c3e0ee85d702",
+      "type": "exam_mode",
+      "message": "Exam mode stopped",
+      "details": {
+        "action": "stop_exam_mode"
+      },
+      "timestamp": "2025-08-05T11:20:31.325580"
+    }
+  ],
+  "pending_commands": [],
+  "last_sync": "2025-08-10T14:37:47.689968",
+  "device_id": null,
+  "logs": [],
+  "commands": []
+}

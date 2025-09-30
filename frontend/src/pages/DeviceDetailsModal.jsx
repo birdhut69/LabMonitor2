@@ -273,9 +273,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
-                  boxShadow: 2,
-                  transition: 'transform 0.2s',
-                  '&:hover': { transform: 'translateY(-2px)' }
+                  boxShadow: 2
                 }}>
                   <CardContent sx={{ textAlign: 'center', p: 2 }}>
                     <Chip
@@ -295,9 +293,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
-                  boxShadow: 2,
-                  transition: 'transform 0.2s',
-                  '&:hover': { transform: 'translateY(-2px)' }
+                  boxShadow: 2
                 }}>
                   <CardContent sx={{ textAlign: 'center', p: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1 }}>
@@ -323,9 +319,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
-                  boxShadow: 2,
-                  transition: 'transform 0.2s',
-                  '&:hover': { transform: 'translateY(-2px)' }
+                  boxShadow: 2
                 }}>
                   <CardContent sx={{ textAlign: 'center', p: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1 }}>
@@ -351,9 +345,7 @@ function DeviceDetailsModal({ open, onClose, device, onLock, onUpdateBlocklist, 
                 <Card sx={{ 
                   bgcolor: 'white',
                   borderRadius: 3,
-                  boxShadow: 2,
-                  transition: 'transform 0.2s',
-                  '&:hover': { transform: 'translateY(-2px)' }
+                  boxShadow: 2
                 }}>
                   <CardContent sx={{ textAlign: 'center', p: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1 }}>
